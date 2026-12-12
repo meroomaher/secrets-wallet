@@ -236,6 +236,8 @@ function navigate(target) {
     "TOOLS",
     "Environment Studio",
     "SSH keys",
+    "SSH configuration",
+    "Hosts files",
     "Generators",
     "MANAGEMENT",
     "Security",
@@ -288,6 +290,8 @@ function navigate(target) {
   if (page === "New secret") editor();
   else if (page === "Settings") settings();
   else if (page === "Generators") generator();
+  else if (["SSH configuration", "Hosts files"].includes(page))
+    configuration(page === "Hosts files");
   else if (page === "Security") security();
   else if (page === "Overview") overview();
   else records(page);
@@ -865,3 +869,130 @@ call("list")
     welcome();
   })
   .catch(() => notify("Could not read wallets"));
+function configuration(hosts) {
+  const title = input(
+    "Snapshot name",
+    hosts ? "Hosts snapshot" : "SSH configuration",
+  );
+  const raw = input("Configuration text", "", "area"),
+    visual = el("div"),
+    preview = el("div");
+  let original = "",
+    ending = "\n";
+  function source() {
+    return raw.value.replaceAll("\n", ending);
+  }
+  function render() {
+    visual.replaceChildren();
+    preview.replaceChildren();
+    const lines = configLines(source(), hosts);
+    const refresh = () => {
+      raw.value = configText(lines);
+      preview.replaceChildren();
+    };
+    for (const x of lines.filter((x) => x.key).slice(0, 200)) {
+      const key = input(hosts ? "Address" : "Directive", x.key),
+        value = input(hosts ? "Hostnames" : "Arguments", x.value);
+      key.oninput = () => {
+        x.key = key.value;
+        refresh();
+      };
+      value.oninput = () => {
+        x.value = value.value;
+        refresh();
+      };
+      const tools = row(
+        key,
+        value,
+        button("Remove", () => {
+          lines.splice(lines.indexOf(x), 1);
+          refresh();
+          render();
+        }),
+      );
+      if (hosts)
+        tools.append(
+          button(x.disabled ? "Enable" : "Disable", () => {
+            x.disabled = x.disabled ? "" : "# ";
+            refresh();
+            render();
+          }),
+        );
+      visual.append(tools);
+    }
+  }
+  raw.oninput = render;
+  const load = button("Open file", () => {
+    const file = input("File", "", "file");
+    file.onchange = async () => {
+      const f = file.files[0];
+      if (!f || f.size > 1000000) return notify("Choose a file under 1 MB");
+      try {
+        original = new TextDecoder("utf-8", {
+          fatal: true,
+          ignoreBOM: true,
+        }).decode(await f.arrayBuffer());
+        ending = original.includes("\r\n") ? "\r\n" : "\n";
+        raw.value = original;
+        render();
+      } catch {
+        notify("Use UTF-8 and at most 10,000 lines");
+      }
+    };
+    file.click();
+  });
+  const review = button("Review changes", () => {
+    const before = original.split(/\r?\n/),
+      after = raw.value.split("\n"),
+      changes = [];
+    for (let i = 0; i < Math.max(before.length, after.length); i++)
+      if (before[i] !== after[i]) {
+        if (before[i] !== undefined) changes.push("- " + before[i]);
+        if (after[i] !== undefined) changes.push("+ " + after[i]);
+      }
+    const warnings = hosts ? conflicts(configLines(source(), true)) : [];
+    preview.replaceChildren(
+      el("strong", warnings.join(" · ")),
+      el("pre", changes.join("\n") || "No changes"),
+      button(
+        "Save encrypted snapshot",
+        () =>
+          mutate("save", {
+            record: {
+              title: title.value,
+              category: hosts ? "Hosts" : "SSH configuration",
+              tags: "",
+              description: "",
+              collection: "",
+              favorite: false,
+              fields: [{ key: hosts ? "hosts" : "config", value: source() }],
+            },
+          }),
+        true,
+      ),
+    );
+  });
+  content.replaceChildren(
+    el("h1", page),
+    el(
+      "p",
+      "Edit a copy. Nothing runs or modifies system files. Export a new file from the saved record. The first 200 recognized lines have visual controls.",
+    ),
+    title,
+    row(
+      load,
+      button(hosts ? "Add mapping" : "Add host", () => {
+        raw.value +=
+          (raw.value && !raw.value.endsWith("\n") ? "\n" : "") +
+          (hosts
+            ? "127.0.0.1 example.test\n"
+            : "Host lab\n  HostName example.test\n  Port 22\n");
+        render();
+      }),
+      review,
+    ),
+    raw,
+    preview,
+    visual,
+  );
+}

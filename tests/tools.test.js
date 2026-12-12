@@ -38,3 +38,19 @@ test("linked export resolves current data and fails closed on trash or cycles", 
   record.category = "Environment";
   a.throws(() => resolve(d, source));
 });
+test("hosts editing preserves unrelated text and detects conflicting mappings", () => {
+  const { configLines, configText, conflicts } = require("../ui/config");
+  const original =
+    "# lab\r\n::1 test other\r\n127.0.0.1 test # note\r\n# 10.0.0.1 disabled";
+  const lines = configLines(original, true);
+  a.equal(configText(lines), original);
+  a.deepEqual(conflicts(lines), ["Conflict test"]);
+  lines[2].disabled = "# ";
+  a.deepEqual(conflicts(lines), []);
+});
+test("SSH configuration round trip keeps executable directives inert", () => {
+  const { configLines, configText } = require("../ui/config");
+  const original =
+    "# lab\nHost a b\n  Unknown foo\n  ProxyCommand echo ignored\nInclude other\nMatch all";
+  a.equal(configText(configLines(original, false)), original);
+});

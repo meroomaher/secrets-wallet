@@ -417,7 +417,7 @@ else {
       cb({
         cancel: ![
           url,
-          ...["logo.svg", "env.js", "app.js", "style.css"].map(
+          ...["logo.svg", "env.js", "config.js", "app.js", "style.css"].map(
             (x) => new URL(x, url).href,
           ),
         ].includes(details.url),
