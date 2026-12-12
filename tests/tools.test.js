@@ -1,0 +1,15 @@
+const test=require('node:test'),a=require('node:assert/strict'),env=require('../ui/env'),ssh=require('../ssh')
+test('dotenv preserves syntax and strips values without expansion',()=>{
+const source='\uFEFF# section\r\nexport A = "one\n#=two" # keep\r\nB=\nC=\'$(false)\'\nD=a=b\n'
+const doc=env.parseEnv(source)
+a.equal(env.serializeEnv(doc),source)
+a.equal(env.serializeEnv(doc,true),'\uFEFF# section\r\nexport A =  # keep\r\nB=\nC=\nD=\n')
+for(const invalid of ['bad','A="','A=2\nA=3'])a.throws(()=>env.parseEnv(invalid))
+a.deepEqual(env.compareEnv('A=x\nB=y','B=z\nC=').map(x=>x.status),['Removed','Changed','Added'])
+})
+test('OpenSSH key import derives same public material',async()=>{
+const d={records:[]}
+await ssh(d,{name:'fiction',algorithm:'ed25519'})
+await ssh(d,{name:'again',pem:d.records[0].fields[2].value})
+a.equal(d.records[0].fields[1].value,d.records[1].fields[1].value)
+})
