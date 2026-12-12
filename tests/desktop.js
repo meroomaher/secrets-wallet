@@ -41,6 +41,10 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Reveal");
     await w.getByText("synthetic", { exact: true }).waitFor();
     await click("Hide");
+    await click("Reveal all");
+    await w.getByText("synthetic", { exact: true }).waitFor();
+    await click("Hide all");
+    assert.equal(await w.getByText("synthetic", { exact: true }).count(), 0);
     await click("Copy");
     await w.getByText("Copied", { exact: true }).waitFor();
     assert.equal(
@@ -49,6 +53,27 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     );
     await fill("Search titles, tags and field names…", "Atlas");
     await click("Atlas staging");
+    await w.getByText("Save as reusable template").click();
+    await fill("Template name", "Atlas shape");
+    await click("Save template");
+    await w.locator("details").waitFor({ state: "detached" });
+    await click("New secret");
+    await w
+      .getByLabel("Template", { exact: true })
+      .selectOption({ label: "Saved · Atlas shape" });
+    assert.equal(
+      await w.getByPlaceholder("Value", { exact: true }).first().inputValue(),
+      "",
+    );
+    await click("Cancel");
+    await click("Collections");
+    await w.getByLabel("Select Atlas staging").check();
+    await fill("Collection path or tag", "Ops/Atlas");
+    await click("Move to collection");
+    await w.locator(".box").getByText("Ops/Atlas", { exact: true }).waitFor();
+    await w.getByLabel("Collection filter").selectOption({ label: "Ops" });
+    await w.getByLabel("Layout").selectOption({ label: "Grid" });
+    await w.locator(".record-grid").getByText("Atlas staging").waitFor();
     await click("Environment Studio");
     await click("New environment");
     await fill("Project / profile", "Atlas / development");

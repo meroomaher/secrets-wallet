@@ -375,6 +375,12 @@ async function action(op, a) {
       await copy(generated);
       return true;
     }
+    if (op === "revealAll") {
+      const record = s.data.records.find((x) => x.id === a.id && !x.trash);
+      check(record);
+      if (level >= 3) await auth();
+      return record.fields.filter((f) => !f.file).map((f) => [f.id, f.value]);
+    }
     if (["copy", "reveal", "exportFile"].includes(op)) {
       const record = s.data.records.find((x) => x.id === a.id && !x.trash);
       let f = record?.fields.find((x) => x.id === a.field);
@@ -409,6 +415,18 @@ async function action(op, a) {
     const d = structuredClone(s.data),
       entry = d.records.find((x) => x.id === a.id);
     switch (op) {
+      case "template":
+        r.template(d, a.name, a.id);
+        break;
+      case "removeTemplate": {
+        const index = d.templates.findIndex((t) => t.id === a.id);
+        check(index >= 0);
+        d.templates.splice(index, 1);
+        break;
+      }
+      case "organize":
+        r.organize(d, a);
+        break;
       case "retention":
         check([0, 3, 10, 30].includes(a.count));
         await auth();

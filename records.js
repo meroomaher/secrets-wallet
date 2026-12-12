@@ -31,6 +31,16 @@ function validate(d) {
   if (d.icon !== undefined) check(["◇", "◈", "⬡", "✦"].includes(d.icon));
   level(d.level);
   if (d.retention !== undefined) check([0, 3, 10, 30].includes(d.retention));
+  if (d.templates !== undefined) {
+    unique(d.templates, 100);
+    for (const t of d.templates) {
+      check(
+        text(t.name).trim() && Array.isArray(t.keys) && t.keys.length <= 500,
+      );
+      text(t.category);
+      t.keys.forEach((k) => text(k));
+    }
+  }
   unique(d.records, 20000);
   for (const r of d.records) {
     for (const k of [
@@ -144,7 +154,45 @@ function initialize({
   }
   return validate(d);
 }
+function template(d, name, id) {
+  const source = d.records.find((x) => x.id === id && !x.trash);
+  check(source && text(name).trim());
+  d.templates ??= [];
+  check(
+    !d.templates.some(
+      (t) => t.name.toLowerCase() === name.trim().toLowerCase(),
+    ),
+  );
+  d.templates.push({
+    id: randomUUID(),
+    name: name.trim(),
+    category: source.category,
+    keys: source.fields.filter((f) => !f.file).map((f) => f.key),
+  });
+}
+function organize(d, { ids, kind, value }) {
+  check(Array.isArray(ids) && ids.length > 0 && ids.length <= 20000);
+  const selected = new Set(ids.map(uuid));
+  check(selected.size === ids.length && ["tag", "collection"].includes(kind));
+  const rows = d.records.filter((x) => selected.has(x.id) && !x.trash);
+  check(rows.length === ids.length);
+  const val = text(value).trim();
+  check(kind === "collection" || (val && !val.includes(",")));
+  const updates = rows.map((row) => {
+    if (kind === "collection") return { collection: val };
+    const tags = row.tags
+      .split(",")
+      .map((t) => t.trim())
+      .filter(Boolean);
+    if (!tags.includes(val)) tags.push(val);
+    return { tags: text(tags.join(", ")) };
+  });
+  const updated = new Date().toISOString();
+  rows.forEach((row, i) => Object.assign(row, updates[i], { updated }));
+}
 module.exports = {
+  template,
+  organize,
   initialize,
   validate,
   view,

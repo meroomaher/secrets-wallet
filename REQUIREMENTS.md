@@ -12,10 +12,10 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |07|P1|Partial, guided setup with fictional records and version retention|ui/app, records|R E|Custom storage location and advanced recovery missing|
 |08|P1|Partial, collapsible sidebar and workspace|ui/app|E|Unified status bar and missing routes|
 |09|P3|Partial, managed wallets, rename, restore copy|main, history|E B|Move, delete and cross-wallet operations missing|
-|10|P3|Partial, dynamic fields, trash, files|records, ui/app|R B E|Test binary export and editing. No reveal-all|
-|11|P3|Partial, built-in templates|ui/app|E generic|Verify every template, add saved custom templates|
-|12|P3|Partial, tags, collection label, favorites|records, ui/app|R|No hierarchy, bulk actions or grid|
-|13|P3|Partial, active-wallet metadata|ui/app|E title|Missing ranking, value search and variable index|
+|10|P3|Partial, dynamic fields, trash, files|records, ui/app|R B E|Test binary export and editing. Multiline masked editing pending|
+|11|P3|Partial, built-in and saved templates|ui/app|E generic|Verify all built-ins and removal|
+|12|P3|Partial, tags, collection label, favorites|records, ui/app|R|Slash paths, grid and bulk tag or move added. Bulk export missing|
+|13|P3|Partial, active-wallet metadata|ui/app|E title|Title ranking added. Missing value search and variable index|
 |14|P2|Partial, AUR1 and rotation|crypto, derive, storage|C B storage.test.js|External review, migration, Windows contention and power loss|
 |15.1|P2|Partial, password and change|crypto, main|C E|Length-only feedback, no recovery factors|
 |15.2|P2|Absent, PIN|—|—|Require device protection and retry policy|

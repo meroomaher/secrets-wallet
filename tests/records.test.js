@@ -36,3 +36,22 @@ test("onboarding validates options and isolates fictional records", () => {
   a.throws(() => r.initialize({ ...opts, icon: "unknown" }));
   a.throws(() => r.initialize({ ...opts, retention: 100 }));
 });
+test("templates omit values and bulk changes reject stale selections atomically", () => {
+  const d = r.initialize({ name: "test", demo: true, level: 2 }),
+    ids = d.records.map((x) => x.id);
+  r.template(d, "Lab", ids[0]);
+  a.deepEqual(d.templates[0].keys, ["dotenv"]);
+  a(!JSON.stringify(d.templates).includes("REGION"));
+  a.throws(() => r.template(d, "lab", ids[1]));
+  r.organize(d, { ids, kind: "collection", value: "Lab/Orion" });
+  r.organize(d, { ids, kind: "tag", value: "staging" });
+  a(
+    d.records.every(
+      (x) => x.collection === "Lab/Orion" && x.tags === "fictional, staging",
+    ),
+  );
+  d.records[1].trash = true;
+  a.throws(() => r.organize(d, { ids, kind: "tag", value: "fail" }));
+  a(!d.records[0].tags.includes("fail"));
+  r.validate(d);
+});

@@ -213,3 +213,18 @@ input[type="checkbox"] {
   width: 18px;
   height: 18px;
 }
+.record-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  gap: 12px;
+}
+.record-grid > .box {
+  margin: 6px 0;
+}
+details {
+  margin-top: 14px;
+  color: var(--sub);
+}
+summary {
+  cursor: pointer;
+}

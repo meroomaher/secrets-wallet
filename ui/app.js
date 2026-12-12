@@ -27,7 +27,10 @@ function group(cls, ...children) {
 }
 const row = (...c) => group("row", ...c),
   box = (...c) => group("box", ...c),
-  label = (t, e) => el("label", t, e);
+  label = (t, e) => {
+    if (!e.hasAttribute("aria-label")) e.setAttribute("aria-label", t);
+    return el("label", t, e);
+  };
 function notify(msg) {
   clearTimeout(noticeTimer);
   statusLine.textContent = msg;
@@ -435,6 +438,7 @@ function navigate(target) {
     "Overview",
     "All secrets",
     "Favorites",
+    "Collections",
     "Servers",
     "Trash",
     "TOOLS",
@@ -570,41 +574,136 @@ function records(scope) {
     );
   if (scope === "SSH keys")
     content.append(button("Generate or import key", ssh, true));
-  const matches = data.records.filter(
+  const candidates = data.records.filter(
     (x) =>
       x.trash === (scope === "Trash") &&
       (scope !== "Favorites" || x.favorite) &&
       (scope !== "Servers" || /server/i.test(x.category)) &&
       (scope !== "Environment Studio" || x.category === "Environment") &&
-      (scope !== "SSH keys" || x.category === "SSH key") &&
-      [
-        x.title,
-        x.description,
-        x.collection,
-        x.category,
-        x.tags,
-        ...x.fields.flatMap((f) => [f.key, f.file]),
-      ]
-        .join(" ")
-        .toLowerCase()
-        .includes(query.toLowerCase()),
+      (scope !== "SSH keys" || x.category === "SSH key"),
   );
-  if (!matches.length) content.append(el("p", "No matching records."));
-  let offset = 0;
-  function more() {
-    matches
-      .slice(offset, offset + 50)
-      .forEach((x) => content.append(summary(x)));
-    offset += 50;
-    if (offset < matches.length) {
-      const b = button("Load more", () => {
-        b.remove();
-        more();
-      });
-      content.append(b);
-    }
+  const categories = [...new Set(candidates.map((x) => x.category))].sort();
+  const paths = new Set();
+  for (const x of candidates) {
+    if (!x.collection) continue;
+    const parts = x.collection.split("/");
+    for (let i = 1; i <= parts.length; i++)
+      paths.add(parts.slice(0, i).join("/"));
   }
-  more();
+  const collections = [...paths].sort();
+  const byCategory = select(
+    ["All categories", ...categories],
+    "All categories",
+  );
+  const byCollection = select(
+    ["All collections", "Unfiled", ...collections],
+    "All collections",
+  );
+  const order = select(["Best match", "Title", "Last modified"], "Best match");
+  const display = select(["List", "Grid"], "List");
+  const bulk = el("div"),
+    results = el("div");
+  content.append(
+    row(
+      label("Category filter", byCategory),
+      label("Collection filter", byCollection),
+      label("Order", order),
+      label("Layout", display),
+    ),
+    bulk,
+    results,
+  );
+  function render() {
+    results.replaceChildren();
+    bulk.replaceChildren();
+    results.className = display.value === "Grid" ? "record-grid" : "";
+    const term = query.trim().toLowerCase();
+    const matches = [];
+    for (const x of candidates) {
+      if (byCategory.selectedIndex && x.category !== byCategory.value) continue;
+      if (byCollection.selectedIndex === 1 && x.collection) continue;
+      if (
+        byCollection.selectedIndex > 1 &&
+        x.collection !== byCollection.value &&
+        !x.collection.startsWith(byCollection.value + "/")
+      )
+        continue;
+      const title = x.title.toLowerCase();
+      const rank = !term
+        ? 0
+        : title === term
+          ? 4
+          : title.startsWith(term)
+            ? 3
+            : title.includes(term)
+              ? 2
+              : [
+                    x.description,
+                    x.collection,
+                    x.category,
+                    x.tags,
+                    ...x.fields.flatMap((f) => [f.key, f.file]),
+                  ]
+                    .join(" ")
+                    .toLowerCase()
+                    .includes(term)
+                ? 1
+                : -1;
+      if (rank >= 0) matches.push({ x, rank });
+    }
+    matches.sort((a, b) =>
+      order.selectedIndex === 0
+        ? b.rank - a.rank
+        : order.selectedIndex === 1
+          ? a.x.title.localeCompare(b.x.title)
+          : b.x.updated.localeCompare(a.x.updated),
+    );
+    const selected = new Set();
+    function refresh() {
+      bulk.replaceChildren();
+      if (!selected.size) return;
+      const field = input("Collection path or tag");
+      const apply = (kind) =>
+        mutate("organize", { ids: [...selected], kind, value: field.value });
+      bulk.append(
+        row(
+          el("b", selected.size + " selected"),
+          field,
+          button("Move to collection", () => apply("collection")),
+          button("Add tag", () => apply("tag")),
+        ),
+      );
+    }
+    if (!matches.length) results.append(el("p", "No matching records."));
+    let offset = 0;
+    function more() {
+      matches.slice(offset, offset + 50).forEach(({ x }) => {
+        const card = summary(x);
+        if (!x.trash) {
+          const mark = input("Select " + x.title, "", "checkbox");
+          mark.onchange = () => {
+            if (mark.checked) selected.add(x.id);
+            else selected.delete(x.id);
+            refresh();
+          };
+          card.firstChild.prepend(mark);
+        }
+        results.append(card);
+      });
+      offset += 50;
+      if (offset < matches.length) {
+        const b = button("Load more", () => {
+          b.remove();
+          more();
+        });
+        results.append(b);
+      }
+    }
+    more();
+  }
+  for (const control of [byCategory, byCollection, order, display])
+    control.onchange = render;
+  render();
 }
 async function mutate(op, args) {
   const next = await call(op, args);
@@ -642,25 +741,39 @@ function detail(r) {
         ),
       ),
     );
+  const templateName = input("Template name");
+  const saveTemplate = el(
+    "details",
+    el("summary", "Save as reusable template"),
+    el("p", "Only the category and text field names are saved."),
+    row(
+      templateName,
+      button("Save template", () =>
+        mutate("template", { id: r.id, name: templateName.value }),
+      ),
+    ),
+  );
+  content.append(saveTemplate);
+  const reveals = new Map();
   for (const f of r.fields) {
     const args = { id: r.id, field: f.id },
-      value = el("pre", f.file || f.value || "••••••••"),
+      value = el("pre", f.file ?? f.value ?? "••••••••"),
       tools = row(el("b", f.key));
     let visible = data.level < 2;
     if (!f.file && data.level !== 0) {
-      const reveal = button(visible ? "Hide" : "Reveal", async () => {
-        if (!visible) {
-          value.textContent = await authorized("reveal", args);
-          if (data.level >= 2)
-            setTimeout(() => {
-              visible = false;
-              value.textContent = "••••••••";
-              reveal.textContent = "Reveal";
-            }, 15000);
-        } else value.textContent = "••••••••";
-        visible = !visible;
+      let timer;
+      function showValue(text) {
+        clearTimeout(timer);
+        visible = text !== undefined;
+        value.textContent = visible ? text : "••••••••";
         reveal.textContent = visible ? "Hide" : "Reveal";
-      });
+        if (visible && data.level >= 2)
+          timer = setTimeout(() => showValue(), 15000);
+      }
+      const reveal = button(visible ? "Hide" : "Reveal", async () =>
+        showValue(visible ? undefined : await authorized("reveal", args)),
+      );
+      reveals.set(f.id, showValue);
       tools.append(reveal);
     }
     if (data.level !== 4)
@@ -673,6 +786,14 @@ function detail(r) {
       );
     content.append(box(tools, value));
   }
+  if (reveals.size)
+    actions.append(
+      button("Reveal all", async () => {
+        const pairs = await authorized("revealAll", { id: r.id });
+        for (const [id, value] of pairs) reveals.get(id)?.(value);
+      }),
+      button("Hide all", () => reveals.forEach((show) => show())),
+    );
 }
 function editor(record, initial) {
   const title = input("Title", record?.title),
@@ -724,16 +845,29 @@ function editor(record, initial) {
   }
   content.replaceChildren(el("h1", record ? "Edit record" : "New secret"));
   if (!record && !initial) {
-    const t = select(Object.keys(templates), "Generic secret");
+    const built = Object.keys(templates),
+      custom = data.templates || [];
+    const t = select(
+      [...built, ...custom.map((x) => "Saved · " + x.name)],
+      "Generic secret",
+    );
+    const remove = button("Remove template", () =>
+      mutate("removeTemplate", {
+        id: custom[t.selectedIndex - built.length].id,
+      }),
+    );
     t.onchange = () => {
-      category.value = t.value;
+      const saved = custom[t.selectedIndex - built.length];
+      remove.hidden = !saved;
+      category.value = saved?.category ?? t.value;
       fields.length = 0;
-      for (const key of templates[t.value].split(",").filter(Boolean))
+      for (const key of saved?.keys ??
+        templates[t.value].split(",").filter(Boolean))
         fields.push({ key, value: "" });
       draw();
     };
     t.onchange();
-    content.append(label("Template", t));
+    content.append(label("Template", t), remove);
   }
   draw();
   content.append(

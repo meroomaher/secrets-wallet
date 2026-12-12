@@ -36,3 +36,5 @@ Storage serialization and the guided onboarding increment passed local checks. T
 The packaged Linux test changed a combined-factor wallet to RSA-3072 and reopened it. Tests also cover backward rewrap, tamper, mismatched RSA and unsupported signing key rejection.
 
 Installed Windows account access is implemented but unverified on Windows. Unit tests use an in-memory provider double and check fail-closed availability, session invalidation, ID and header binding. The Windows-only Electron enrollment, reopen and rotation test is queued for CI. PIN and genuine Hello remain absent.
+
+P3 packaged Linux checks passed template creation without value carryover, reveal and hide all, bulk move, parent filtering and grid layout. Initial selectors for the template and collection were corrected after timeouts and ambiguity.
