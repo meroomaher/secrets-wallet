@@ -4,13 +4,16 @@ const { _electron } = require("playwright"),
   assert = require("assert/strict");
 const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
 (async () => {
+  const files = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-files-"));
+  const backup = path.join(files, "backup.aurvault");
   const app = await _electron.launch({
+    executablePath: process.env.AV_EXE,
     args: [
       "--user-data-dir=" + dir,
       ...(process.env.HEADLESS
         ? ["--ozone-platform=headless", "--disable-gpu"]
         : []),
-      ".",
+      ...(process.env.AV_EXE ? [] : ["."]),
     ],
     timeout: 15000,
   });
@@ -56,6 +59,16 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Overview");
     await w.getByLabel("Theme").selectOption("dark");
     await w.screenshot({ path: "dashboard.png" });
+    await app.evaluate(({ dialog }, backup) => {
+      dialog.showSaveDialogSync = () => backup;
+      dialog.showOpenDialogSync = () => [backup];
+    }, backup);
+    await click("Security");
+    await click("Encrypted backup");
+    await fill("Master password", pass);
+    await click("Continue");
+    await w.getByText("Backup saved").waitFor();
+    assert(!fs.readFileSync(backup).includes("Atlas"));
     await click("Lock");
     await w.getByText("Unlock", { exact: true }).waitFor();
     assert(!(await w.locator("body").innerText()).includes("Atlas"));
@@ -68,11 +81,29 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Atlas staging");
     await w.getByText("synthetic", { exact: true }).waitFor();
     await w.getByLabel("Theme").selectOption("light");
+    await click("Overview");
+    await w.screenshot({ path: "light.png" });
     await click("Settings");
     await click("Save settings");
+    await click("Lock");
+    await click("Import backup");
+    await fill("Master password", pass);
+    await click("Choose encrypted wallet");
+    await click("Atlas staging");
+    assert(!(await w.locator("body").innerText()).includes("synthetic"));
+    await click("Lock");
+    await w.getByText("Unlock", { exact: true }).waitFor();
+    assert.equal(
+      await w.evaluate(
+        async () =>
+          (await window.vault.generate({ kind: "password", length: 16 })).error,
+      ),
+      true,
+    );
     console.log("desktop passed");
   } finally {
     await app.close();
+    fs.rmSync(files, { recursive: true, force: true });
     fs.rmSync(dir, { recursive: true, force: true });
   }
 })().catch((e) => {
