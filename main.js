@@ -77,7 +77,8 @@ function list() {
     settings,
     version: app.getVersion(),
     conflicts,
-    windows: process.platform === "win32",
+    windows:
+      process.platform === "win32" && !process.env.PORTABLE_EXECUTABLE_DIR,
     wallets: fs
       .readdirSync(root)
       .filter((x) => /^[a-f0-9-]{36}\.aurvault$/.test(x))
@@ -141,6 +142,7 @@ async function action(op, a) {
   try {
     if (op === "list") return list();
     if (op === "settings") {
+      check(s || a.startup === settings.startup);
       check(
         ["system", "light", "dark"].includes(a.theme) &&
           ["ask", "tray", "exit"].includes(a.close) &&
@@ -177,6 +179,10 @@ async function action(op, a) {
         const bytes = v.read(file);
         next = await v.decode(bytes, a.password);
         r.validate(next.data);
+        if (op === "restore") {
+          next.key.fill(0);
+          next = await v.create(next.data, a.password);
+        }
         if (op === "unlock") {
           next.stamp = hash(bytes);
           next.id = a.id;
@@ -217,10 +223,29 @@ async function action(op, a) {
         live();
         persist(
           { ...s, header },
-          Buffer.concat([header, v.encode(s).subarray(80)]),
+          Buffer.concat([header, v.read(walletPath(s.id)).subarray(80)]),
         );
       }
       return true;
+    }
+    if (op === "exportJSON") {
+      check(level < 4);
+      if (level >= 2) await auth();
+      return output(
+        Buffer.from(JSON.stringify({ version: 1, wallet: s.data })),
+        true,
+      );
+    }
+    if (op === "exportEncrypted") {
+      check(level < 4);
+      if (level >= 2) await auth();
+      const portable = await v.create(s.data, a.next);
+      try {
+        live();
+        return output(v.encode(portable), false);
+      } finally {
+        portable.key.fill(0);
+      }
     }
     if (op === "backup") {
       check(level < 4);
@@ -238,12 +263,18 @@ async function action(op, a) {
       return true;
     }
     if (["copy", "reveal", "exportFile"].includes(op)) {
-      const f = s.data.records
-        .find((x) => x.id === a.id && !x.trash)
-        ?.fields.find((x) => x.id === a.field);
+      const record = s.data.records.find((x) => x.id === a.id && !x.trash);
+      let f = record?.fields.find((x) => x.id === a.field);
       check(f);
       if (op !== "reveal") check(level < 4);
       if (level >= 3 || (level === 2 && op === "exportFile")) await auth();
+      if (
+        op !== "reveal" &&
+        record.category === "Environment" &&
+        f.key === "dotenv" &&
+        !f.file
+      )
+        f = { ...f, value: require("./links").resolve(s.data, f.value) };
       if (op === "exportFile")
         return output(
           f.file ? Buffer.from(f.value, "base64") : Buffer.from(f.value),

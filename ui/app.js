@@ -640,7 +640,37 @@ function environment(source, record) {
           raw.value = serializeEnv(doc);
           preview.replaceChildren();
         };
-        visual.append(label(x.key, value));
+        const links = data.records
+          .filter((r) => !r.trash && r.category !== "Environment")
+          .flatMap((r) =>
+            r.fields
+              .filter((f) => !f.file)
+              .map((f) => ({
+                name: r.title + " / " + f.key,
+                token: "@vault:" + r.id + ":" + f.id,
+              })),
+          );
+        const link = button("Link field", () => {
+          if (!links.length) return notify("Create a text field first");
+          const choices = select(
+            links.map((l) => l.name),
+            links[0].name,
+          );
+          preview.replaceChildren(
+            choices,
+            button("Use reference", () => {
+              x.value = links[choices.selectedIndex].token;
+              raw.value = serializeEnv(doc);
+              render();
+            }),
+          );
+        });
+        visual.append(label(x.key, value), link);
+        if (
+          x.value.startsWith("@vault:") &&
+          !links.some((l) => l.token === x.value)
+        )
+          visual.append(el("strong", "Broken link · export blocked"));
       }
     } catch {
       visual.append(el("p", "Fix duplicate variables or invalid syntax."));
@@ -733,8 +763,18 @@ function environment(source, record) {
     preview,
     visual,
   );
-  if (data.level >= 2)
-    hideTimer = setTimeout(() => navigate("Environment Studio"), 60000);
+  if (data.level >= 2) {
+    let timer;
+    const reset = () => {
+      clearTimeout(timer);
+      timer = setTimeout(() => {
+        if (raw.isConnected) navigate("Environment Studio");
+      }, 60000);
+    };
+    raw.addEventListener("input", reset);
+    visual.addEventListener("input", reset);
+    reset();
+  }
 }
 function security() {
   const next = input("New password", "", "password"),
@@ -762,6 +802,16 @@ function security() {
   );
   if (data.level < 4)
     content.append(
+      button("Export JSON (plaintext)", async () => {
+        if (await authorized("exportJSON", {}, 2)) notify("JSON saved");
+      }),
+      button("Export with new password", async () => {
+        if (next.value !== repeat.value) return notify("Passwords must match");
+        if (await authorized("exportEncrypted", { next: next.value }, 2)) {
+          security();
+          notify("Encrypted export saved");
+        }
+      }),
       button("Encrypted backup", async () => {
         if (await authorized("backup", {}, 2)) notify("Backup saved");
       }),

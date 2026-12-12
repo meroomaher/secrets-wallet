@@ -17,6 +17,8 @@ for (const action of [
   "reveal",
   "exportFile",
   "backup",
+  "exportEncrypted",
+  "exportJSON",
   "password",
   "rotate",
   "profile",
