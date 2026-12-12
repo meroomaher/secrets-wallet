@@ -27,3 +27,5 @@ Use Security to change credentials, rotate keys, configure pre-change backups, s
 Ctrl+Alt+V opens the app. Ctrl+Alt+K opens Quick Access, arrows select and Enter opens. Escape dismisses. Ctrl+Alt+N/P/E/S opens new secret, generator, environments or SSH keys. Ctrl+Shift+L locks. Conflicts appear in Settings.
 
 For Key file only or Password + key file, choose Generate key file first, save it separately, and select that dedicated file at the prompt. The generated file is unencrypted. Make a protected second copy. Combined mode requires both factors. On unlock, choose the same mode again. In Security choose the destination method before changing authentication or exporting an encrypted copy. Changing a key-file wallet to a password removes the key-file requirement for the current wallet. Old backups still require the original factors.
+
+The four setup steps collect a name and icon, optional fictional examples, authentication, recovery retention, privacy and desktop preferences. Setup defaults to three previous versions. Pick zero to opt out. Toggle navigation with the menu button.

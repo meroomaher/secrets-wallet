@@ -28,6 +28,7 @@ function unique(list, max) {
 }
 function validate(d) {
   text(d.name);
+  if (d.icon !== undefined) check(["◇", "◈", "⬡", "✦"].includes(d.icon));
   level(d.level);
   if (d.retention !== undefined) check([0, 3, 10, 30].includes(d.retention));
   unique(d.records, 20000);
@@ -110,7 +111,41 @@ function generate(kind, length) {
     "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!?_#$%+-";
   return Array.from({ length }, () => chars[randomInt(chars.length)]).join("");
 }
+function initialize({
+  name,
+  icon = "◇",
+  level: privacy,
+  retention = 0,
+  demo = false,
+}) {
+  check(text(name).trim() && typeof demo === "boolean");
+  const d = { name, icon, level: privacy, retention, records: [] };
+  if (demo) {
+    for (const [title, category, key, value] of [
+      ["Orion staging", "Linux server", "Hostname", "staging.example.test"],
+      ["Nebula store", "Database", "Username", "fictional_reader"],
+      [
+        "Orion / development",
+        "Environment",
+        "dotenv",
+        "REGION=north\nAPI_HOST=api.example.test",
+      ],
+    ]) {
+      update(d, {
+        title,
+        category,
+        tags: "fictional",
+        collection: "Examples",
+        description: "Fictional data",
+        favorite: category === "Linux server",
+        fields: [{ key, value }],
+      });
+    }
+  }
+  return validate(d);
+}
 module.exports = {
+  initialize,
   validate,
   view,
   update,

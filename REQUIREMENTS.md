@@ -9,8 +9,8 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |04|P0|Partial, documentation and commits|*.md|git bundle verify|PR blocked, no remote base|
 |05|P1|Partial, SVG, ICO, themes|ui/logo.svg, style.css|E|DPI, light mark, installer art|
 |06|P1|Partial, indeterminate loading|ui/index.html|E startup|Verify slow start and screen reader|
-|07|P1|Partial, compact setup|ui/app|E|No demo, recovery wizard or folder choice|
-|08|P1|Partial, sidebar and workspace|ui/app|E|Collapse, unified status bar and missing routes|
+|07|P1|Partial, guided setup with fictional records and version retention|ui/app, records|R E|Custom storage location and advanced recovery missing|
+|08|P1|Partial, collapsible sidebar and workspace|ui/app|E|Unified status bar and missing routes|
 |09|P3|Partial, managed wallets, rename, restore copy|main, history|E B|Move, delete and cross-wallet operations missing|
 |10|P3|Partial, dynamic fields, trash, files|records, ui/app|R B E|Test binary export and editing. No reveal-all|
 |11|P3|Partial, built-in templates|ui/app|E generic|Verify every template, add saved custom templates|

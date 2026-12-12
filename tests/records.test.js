@@ -27,3 +27,12 @@ test("generator bounds", () => {
   a.equal(r.generate("hex", 32).length, 64);
   a.throws(() => r.generate("password", 1));
 });
+test("onboarding validates options and isolates fictional records", () => {
+  const opts = { name: "Example", level: 2, retention: 3 };
+  a.equal(r.initialize(opts).records.length, 0);
+  const sample = r.initialize({ ...opts, demo: true });
+  a.equal(sample.records.length, 3);
+  a(!JSON.stringify(r.view(sample)).includes("fictional_reader"));
+  a.throws(() => r.initialize({ ...opts, icon: "unknown" }));
+  a.throws(() => r.initialize({ ...opts, retention: 100 }));
+});

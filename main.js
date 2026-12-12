@@ -200,7 +200,7 @@ async function action(op, a) {
       if (op === "create") {
         check(r.text(a.name).trim());
         next = await v.create(
-          { name: a.name, level: r.level(a.level), records: [] },
+          r.initialize(a),
           credential(a.method, a.password),
         );
       } else {

@@ -141,6 +141,13 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
     wallets = select(info.wallets, info.wallets[0]),
     strength = el("p");
   const { method, generate } = factorsPicker(p, repeat);
+  const demo = input("Include fictional data", "", "checkbox"),
+    icon = select(["◇", "◈", "⬡", "✦"], "◇"),
+    retention = select(["0", "3", "10", "30"], "3");
+  const close = select(["ask", "exit", "tray"], info.settings.close),
+    start = input("Launch at Windows sign-in", "", "checkbox");
+  start.checked = info.settings.startup;
+
   p.oninput = () =>
     (strength.textContent =
       p.value.length < 12
@@ -157,11 +164,27 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
         password: p.value,
         method: method.selectedIndex,
         name: name.value,
+        icon: icon.value,
+        demo: demo.checked,
+        retention: Number(retention.value),
         level: profile.selectedIndex,
         id: wallets.value,
       });
       if (result) {
-        info = await call("list");
+        if (create) {
+          try {
+            info = await call("settings", {
+              ...info.settings,
+              close: close.value,
+              startup: start.checked,
+            });
+          } catch {
+            notify(
+              "Wallet created. Review startup and close preferences in Settings.",
+            );
+            info = await call("list");
+          }
+        } else info = await call("list");
         activeMethod = method.selectedIndex;
         data = result;
         p.value = repeat.value = "";
@@ -185,7 +208,126 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
           : "RESTORE AS A NEW WALLET",
     ),
   );
-  if (create) section.append(name, profile);
+  if (create) {
+    const heading = el("h2"),
+      body = el("div"),
+      steps = el("small"),
+      controls = row();
+    const stages = [
+      [
+        "Your workspace",
+        () => [
+          el(
+            "p",
+            "Create a local encrypted wallet on this device. Open an existing encrypted copy with Import backup.",
+          ),
+          label("Wallet name", name),
+          row(label("Icon", icon), label("Include fictional data", demo)),
+        ],
+      ],
+      [
+        "Protect your wallet",
+        () => [
+          label("Authentication", method),
+          p,
+          repeat,
+          strength,
+          generate,
+          el(
+            "p",
+            "Use a unique passphrase of at least 12 characters. Save any key file separately. Combined mode requires both factors.",
+          ),
+        ],
+      ],
+      [
+        "Recovery and privacy",
+        () => [
+          el(
+            "p",
+            "Lost authentication factors cannot be recovered. Automatic versions protect against mistakes. Keep a separate encrypted backup off this device.",
+          ),
+          label("Previous versions to keep", retention),
+          label("Privacy profile", profile),
+          el(
+            "p",
+            "Trusted Workspace shows all values and disables idle locking and clipboard expiry.",
+          ),
+        ],
+      ],
+      [
+        "Desktop preferences",
+        () => [
+          label("Theme", themes()),
+          label("When closing", close),
+          ...(info.windows
+            ? [label("Launch locked in the tray at Windows sign-in", start)]
+            : []),
+          el(
+            "p",
+            "Your wallet will be stored in the application data directory. You can export encrypted copies from Security.",
+          ),
+        ],
+      ],
+    ];
+    let index = 0;
+    function draw() {
+      const [title, fields] = stages[index];
+      steps.textContent = "STEP " + (index + 1) + " OF " + stages.length;
+      heading.textContent = title;
+      body.replaceChildren(...fields());
+      const next = button(
+        "Continue",
+        () => {
+          if (index === 0 && (!name.value.trim() || name.value.length > 256))
+            return notify("Enter a name of 1 to 256 characters.");
+          if (
+            index === 1 &&
+            method.selectedIndex !== 1 &&
+            (p.value.length < 12 ||
+              p.value.length > 1024 ||
+              p.value !== repeat.value)
+          )
+            return notify("Use matching passwords of 12 to 1,024 characters.");
+          index++;
+          draw();
+        },
+        true,
+      );
+      const primary = index === stages.length - 1 ? submit : next;
+      controls.replaceChildren();
+      if (index)
+        controls.append(
+          button("Back", () => {
+            index--;
+            draw();
+          }),
+        );
+      controls.append(primary);
+      section.onkeydown = (e) => {
+        if (e.key === "Enter" && e.target.tagName === "INPUT") {
+          e.preventDefault();
+          primary.click();
+        }
+      };
+      body.querySelector("input,select")?.focus();
+    }
+    section.append(
+      steps,
+      heading,
+      body,
+      controls,
+      el("hr"),
+      row(
+        button("Import backup", () => welcome("restore")),
+        ...(info.wallets.length
+          ? [button("Unlock existing", () => welcome("unlock"))]
+          : []),
+      ),
+    );
+    main.replaceChildren(section);
+    draw();
+    return;
+  }
   if (unlock) {
     const panel = el("div");
     wallets.onchange = () => panel.replaceChildren();
@@ -219,23 +361,6 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
     );
   }
   section.append(method, p);
-  if (create)
-    section.append(
-      generate,
-      el(
-        "p",
-        "For key-file modes keep a separate backup. A missing factor means permanent loss.",
-      ),
-    );
-  if (create)
-    section.append(
-      repeat,
-      strength,
-      el(
-        "p",
-        "Use 12+ characters. Keep your password and encrypted backups separately. Lost passwords cannot be recovered.",
-      ),
-    );
   section.append(submit);
   const actions = row(themes());
   for (const [op, t] of Object.entries({
@@ -274,6 +399,7 @@ const templates = {
   "Docker registry": "Registry,Username,Password",
   Custom: "",
 };
+let collapsed = false;
 function navigate(target) {
   clearTimeout(hideTimer);
   page = target === "Open" || target === "Search" ? "All secrets" : target;
@@ -329,7 +455,17 @@ function navigate(target) {
     query = search.value;
     records("All secrets");
   };
+  nav.hidden = collapsed;
+  const toggle = button("☰", () => {
+    collapsed = !collapsed;
+    nav.hidden = collapsed;
+    toggle.setAttribute("aria-expanded", String(!collapsed));
+  });
+  toggle.setAttribute("aria-label", "Toggle navigation");
+  toggle.setAttribute("aria-expanded", String(!collapsed));
   const heading = row(
+    toggle,
+    el("span", data.icon || "◇"),
     el("strong", data.name),
     profile,
     themes(),

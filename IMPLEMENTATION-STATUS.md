@@ -29,3 +29,6 @@ Single sample per fixture using Node 24.22.3 in Linux. Encode includes JSON and 
 Read SECURITY.md and THREAT-MODEL.md before using fixtures. Clone the supplied bundle with git clone -b feature/offline-vault AurorasVault.bundle vault and follow BUILD-AND-RELEASE.md. Add the GitHub remote separately, fetch, compare any new history and push only a reviewed feature branch. The owner must establish a PR base if the remote is still empty. Do not merge automatically.
 
 Next address P2 native authentication design and concurrency review, P3 organization and P4 privacy testing, then the P5–P9 gaps in the matrix. Implement native key deployment and privileged hosts changes only with Windows fixtures and ACL review. Complete P10–P11 Windows checks and run P12 through a Windows runner. Expected outputs if successful are dist/AurorasVault-Setup-x64.exe and dist/AurorasVault-Portable-x64.exe. The local Linux directory build is for testing on a compatible graphical Linux system only.
+
+## Continuation
+Storage serialization and the guided onboarding increment passed local checks. The Linux Electron test includes demo creation, combined-factor reopen and sidebar toggling. Native Windows behavior remains unverified.
