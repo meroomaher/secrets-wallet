@@ -38,3 +38,5 @@ The packaged Linux test changed a combined-factor wallet to RSA-3072 and reopene
 Installed Windows account access is implemented but unverified on Windows. Unit tests use an in-memory provider double and check fail-closed availability, session invalidation, ID and header binding. The Windows-only Electron enrollment, reopen and rotation test is queued for CI. PIN and genuine Hello remain absent.
 
 P3 packaged Linux checks passed template creation without value carryover, reveal and hide all, bulk move, parent filtering and grid layout. Initial selectors for the template and collection were corrected after timeouts and ambiguity.
+
+P4 temporary trust is main-process session state only. Timer overrides are encrypted. The packaged Linux workflow covered all five levels, temporary access ending on lock, reauthentication, blocked Maximum controls and preserving a changed clipboard. The full suite passed 22 core tests at this checkpoint.

@@ -92,6 +92,34 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       dialog.showOpenDialogSync = () => [backup];
     }, backup);
     await click("Security");
+    await fill("Clipboard seconds", "1");
+    await click("Save timers");
+    await fill("Master password", pass);
+    await click("Continue");
+    await w.getByText("Timers saved").waitFor();
+    await click("Start temporary access");
+    await fill("Master password", pass);
+    await click("Continue");
+    await w.getByText("End temporary access").waitFor();
+    await click("Overview");
+    await click("Atlas staging");
+    await w.getByText("synthetic", { exact: true }).waitFor();
+    await click("Lock");
+    await fill("Master password", pass);
+    await click("Unlock");
+    await click("Atlas staging");
+    assert.equal(await w.getByText("synthetic", { exact: true }).count(), 0);
+    await click("Copy");
+    await w.getByText("Copied", { exact: true }).waitFor();
+    await app.evaluate(({ clipboard }) =>
+      clipboard.writeText("unrelated fixture"),
+    );
+    await new Promise((resolve) => setTimeout(resolve, 1300));
+    assert.equal(
+      await app.evaluate(({ clipboard }) => clipboard.readText()),
+      "unrelated fixture",
+    );
+    await click("Security");
     await click("Encrypted backup");
     await fill("Master password", pass);
     await click("Continue");
@@ -198,6 +226,27 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       .selectOption(added.slice(0, -9));
     await click("Unlock");
     await w.getByText("Orion staging").waitFor();
+    await w.getByLabel("Privacy").selectOption({ index: 3 });
+    await click("Orion staging");
+    await click("Reveal");
+    await w.getByText(/Confirm · RSA/).waitFor();
+    await click("Continue");
+    await w.getByText("staging.example.test", { exact: true }).waitFor();
+    await w.getByLabel("Privacy").selectOption({ index: 4 });
+    await w.getByRole("heading", { name: "Wallet overview" }).waitFor();
+    await click("Orion staging");
+    assert.equal(
+      await w.getByRole("button", { name: "Copy", exact: true }).count(),
+      0,
+    );
+    assert.equal(
+      await w.getByRole("button", { name: "Export", exact: true }).count(),
+      0,
+    );
+    await w.getByLabel("Privacy").selectOption({ index: 1 });
+    await click("Continue");
+    await click("Orion staging");
+    await w.getByText("staging.example.test", { exact: true }).waitFor();
     if (process.platform === "win32") {
       await click("Security");
       await click("Enroll Windows account");

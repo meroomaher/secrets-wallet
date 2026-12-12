@@ -23,8 +23,8 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |15.4|P2|Partial, RSA-OAEP private unlock and rewrap|asymmetric, crypto, storage|C E|Verify RSA-4096, native ACLs and independent review|
 |15.5|P2|Partial, AVK1|factors, main|C E|Native picker and key-file-only recovery|
 |15.6|P2|Partial, password plus key file|factors|C E|No device combinations|
-|16|P4|Partial, five policies|records, main, ui/app|R E levels 0 and 2|Other levels, timers and temporary mode|
-|17|P4|Partial, guarded clipboard|main|E readback|Test replacement race, history, expiry|
+|16|P4|Partial, five policies|records, main, ui/app|R E all five, privacy.test.js|Native session lock, full-duration exercise|
+|17|P4|Partial, guarded clipboard|main|E readback|Test Windows clipboard history and racing writers|
 |18|P5|Partial, raw and visual editing|ui/env, ui/app|T E|Record per profile, per-profile history and descriptions missing|
 |19|P5|Partial, lexical differences and selective merge|ui/env, ui/app|T|Required-variable rules missing|
 |20|P5|Partial, blank values and preview|ui/env|T|Review comments manually, no allowlist|

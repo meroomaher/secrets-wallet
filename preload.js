@@ -35,6 +35,7 @@ for (const action of [
   "password",
   "rotate",
   "profile",
+  "timers",
   "generate",
   "copyGenerated",
   "settings",

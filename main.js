@@ -40,7 +40,16 @@ let win,
   generated,
   settings = { theme: "system", close: "ask", minimize: false, startup: false },
   conflicts = [];
-const storage = require("./storage");
+const storage = require("./storage"),
+  privacy = require("./privacy");
+function sessionView() {
+  return {
+    ...r.view({ ...s.data, level: privacy.effective(s) }),
+    savedLevel: s.data.level,
+    temporary: s.temporary ?? null,
+    policy: privacy.policy(s),
+  };
+}
 const hash = (x) => createHash("sha256").update(x).digest("hex");
 async function clear() {
   clearTimeout(clearTimer);
@@ -56,7 +65,7 @@ async function clear() {
 }
 async function copy(value) {
   const token = epoch,
-    seconds = r.policies[s.data.level].clip;
+    seconds = privacy.policy(s).clip;
   clearTimeout(clearTimer);
   digest = null;
   await clipboard.writeText(value);
@@ -166,6 +175,10 @@ async function action(op, a) {
     lock();
     return true;
   }
+  if (s && privacy.expired(s, last, Date.now())) {
+    lock();
+    throw Error();
+  }
   if (op === "activity") {
     if (s) last = Date.now();
     return true;
@@ -236,7 +249,7 @@ async function action(op, a) {
         s = next;
         last = Date.now();
         menu();
-        return { method: next.method, data: r.view(next.data) };
+        return { method: next.method, data: sessionView() };
       }
       if (op === "create") {
         check(r.text(a.name).trim());
@@ -277,9 +290,9 @@ async function action(op, a) {
         s = next;
         menu();
       }
-      return r.view(s.data);
+      return sessionView();
     }
-    const level = s.data.level;
+    const level = privacy.effective(s);
     const auth = async () => {
       check(a.password !== null);
       const secret = credential(s.method, a.password);
@@ -304,13 +317,39 @@ async function action(op, a) {
       live();
       return list();
     }
+    if (op === "timers") {
+      check(level > 0);
+      const updated = privacy.validate(level, a.timers);
+      await auth();
+      const timers = { ...s.data.timers, [level]: updated };
+      await clear();
+      live();
+      persist({ ...s, data: { ...s.data, timers } });
+      return sessionView();
+    }
     if (op === "profile") {
-      if (r.level(a.level) < level) await auth();
+      const requested = r.level(a.level);
+      if (requested < s.data.level || a.duration !== undefined) await auth();
       generated = null;
       await clear();
       live();
-      persist({ ...s, data: { ...s.data, level: a.level } });
-      return r.view(s.data);
+      if (a.duration !== undefined) {
+        check(requested === 0 && s.data.level !== 0);
+        s.temporary = privacy.temporary(a.duration, Date.now());
+        menu();
+      } else {
+        try {
+          persist({
+            ...s,
+            temporary: null,
+            data: { ...s.data, level: requested },
+          });
+        } catch (error) {
+          if (requested > level) lock();
+          throw error;
+        }
+      }
+      return sessionView();
     }
     if (op === "password" || op === "rotate") {
       const secret = await auth();
@@ -475,7 +514,7 @@ async function action(op, a) {
     }
     live();
     persist({ ...s, data: r.validate(d) });
-    return r.view(d);
+    return sessionView();
   } finally {
     busy = false;
   }
@@ -537,7 +576,7 @@ function menu() {
   if (!tray) return;
   const state = !s
     ? "Locked"
-    : s.data.level === 0
+    : privacy.effective(s) === 0
       ? "Trusted Workspace"
       : "Unlocked";
   tray.setImage(
@@ -546,7 +585,8 @@ function menu() {
         path.join(
           __dirname,
           "ui",
-          (!s ? "locked" : s.data.level === 0 ? "trusted" : "open") + ".png",
+          (!s ? "locked" : privacy.effective(s) === 0 ? "trusted" : "open") +
+            ".png",
         ),
       )
       .resize({ width: 20, height: 20 }),
@@ -567,7 +607,7 @@ function menu() {
         ].map((label, i) => ({
           label,
           type: "radio",
-          checked: s?.data.level === i,
+          checked: !!s && privacy.effective(s) === i,
           click: () => show("privacy" + i),
         })),
       },
@@ -674,10 +714,7 @@ else {
     for (const event of ["lock-screen", "suspend"])
       powerMonitor.on(event, () => lock());
     setInterval(() => {
-      if (s) {
-        const mins = r.policies[s.data.level].idle;
-        if (mins && Date.now() - last >= mins * 60000) lock();
-      }
+      if (s && privacy.expired(s, last, Date.now())) lock();
     }, 1000);
     for (const [key, name] of Object.entries({
       V: "Open",

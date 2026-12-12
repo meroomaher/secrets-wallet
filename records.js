@@ -1,12 +1,7 @@
 const { check } = require("./crypto");
 const { randomUUID, randomInt, randomBytes } = require("crypto");
-const policies = [
-  { idle: 0, clip: 0 },
-  { idle: 60, clip: 120 },
-  { idle: 10, clip: 30 },
-  { idle: 2, clip: 15 },
-  { idle: 1, clip: 5 },
-];
+const privacy = require("./privacy");
+const policies = privacy.defaults;
 function text(x, max = 256) {
   check(typeof x === "string" && x.length <= max);
   return x;
@@ -30,6 +25,13 @@ function validate(d) {
   text(d.name);
   if (d.icon !== undefined) check(["◇", "◈", "⬡", "✦"].includes(d.icon));
   level(d.level);
+  if (d.timers !== undefined) {
+    check(d.timers && typeof d.timers === "object" && !Array.isArray(d.timers));
+    for (const [key, timers] of Object.entries(d.timers)) {
+      check(/^[1-4]$/.test(key));
+      privacy.validate(Number(key), timers);
+    }
+  }
   if (d.retention !== undefined) check([0, 3, 10, 30].includes(d.retention));
   if (d.templates !== undefined) {
     unique(d.templates, 100);

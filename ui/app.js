@@ -462,11 +462,22 @@ function navigate(target) {
   nav.append(el("small", "LOCAL  ·  v" + info.version));
   const profile = select(profiles, profiles[data.level]);
   profile.setAttribute("aria-label", "Privacy");
+  if (data.temporary)
+    profile.options[0].textContent +=
+      " · " +
+      (data.temporary.until
+        ? "until " + new Date(data.temporary.until).toLocaleTimeString()
+        : "until lock");
+
   profile.onchange = async () => {
     const level = profile.selectedIndex;
-    profile.value = profiles[data.level];
+    profile.selectedIndex = data.level;
     try {
-      data = await authorized("profile", { level }, level < data.level ? 0 : 5);
+      data = await authorized(
+        "profile",
+        { level },
+        level < data.savedLevel ? 0 : 5,
+      );
       navigate(page);
     } catch {
       notify("Profile unchanged");
@@ -768,7 +779,7 @@ function detail(r) {
         value.textContent = visible ? text : "••••••••";
         reveal.textContent = visible ? "Hide" : "Reveal";
         if (visible && data.level >= 2)
-          timer = setTimeout(() => showValue(), 15000);
+          timer = setTimeout(() => showValue(), data.policy.reveal * 1000);
       }
       const reveal = button(visible ? "Hide" : "Reveal", async () =>
         showValue(visible ? undefined : await authorized("reveal", args)),
@@ -933,7 +944,10 @@ function generator() {
           if (data.level < 4)
             out.append(button("Copy", () => call("copyGenerated")));
           if (data.level >= 2)
-            hideTimer = setTimeout(() => out.replaceChildren(), 15000);
+            hideTimer = setTimeout(
+              () => out.replaceChildren(),
+              data.policy.reveal * 1000,
+            );
         },
         true,
       ),
@@ -1176,6 +1190,87 @@ function security() {
       );
     }),
   );
+  if (data.level > 0) {
+    const duration = select(
+      ["5 minutes", "15 minutes", "60 minutes", "Until lock or restart"],
+      "15 minutes",
+    );
+    const idle = input("Idle minutes", String(data.policy.idle), "number");
+    const clip = input("Clipboard seconds", String(data.policy.clip), "number");
+    const reveal = input(
+      "Reveal seconds",
+      String(data.policy.reveal),
+      "number",
+    );
+    const maximum = [
+      [0, 0, 0],
+      [60, 120, 0],
+      [10, 30, 15],
+      [2, 15, 15],
+      [1, 5, 15],
+    ][data.level];
+    [idle, clip, reveal].forEach((field, i) => {
+      field.min = "1";
+      field.max = String(maximum[i]);
+    });
+    content.append(
+      el("h3", "Privacy timers"),
+      el(
+        "p",
+        "Set shorter limits for this profile. Maximums are " +
+          maximum[0] +
+          " minutes idle, " +
+          maximum[1] +
+          " seconds clipboard" +
+          (maximum[2] ? ", " + maximum[2] + " seconds reveal." : "."),
+      ),
+      row(
+        label("Idle minutes", idle),
+        label("Clipboard seconds", clip),
+        ...(maximum[2] ? [label("Reveal seconds", reveal)] : []),
+      ),
+      button("Save timers", async () => {
+        data = await authorized(
+          "timers",
+          {
+            timers: {
+              idle: Number(idle.value),
+              clip: Number(clip.value),
+              reveal: Number(reveal.value),
+            },
+          },
+          0,
+        );
+        security();
+        notify("Timers saved");
+      }),
+      el("h3", "Temporary Trusted Workspace"),
+      el(
+        "p",
+        "Shows all values and disables automatic clipboard clearing and idle lock. Timed access ends by locking this wallet. The title bar selector changes your saved profile.",
+      ),
+      row(
+        duration,
+        button("Start temporary access", async () => {
+          data = await authorized(
+            "profile",
+            {
+              level: 0,
+              duration: [5, 15, 60, "session"][duration.selectedIndex],
+            },
+            0,
+          );
+          navigate("Security");
+        }),
+      ),
+    );
+  } else if (data.temporary)
+    content.append(
+      button("End temporary access", async () => {
+        data = await call("profile", { level: data.savedLevel });
+        navigate("Security");
+      }),
+    );
   if (info.windows) {
     content.append(
       el("h3", "Windows account access"),
