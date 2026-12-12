@@ -1,0 +1,27 @@
+# Auroras Vault • development guide
+Use fictional data only. Start with the commands in BUILD-AND-RELEASE.md. Choose a wallet name and unique passphrase of at least 12 characters, confirm it and choose a privacy profile. The wallet name stays encrypted. Note the wallet identifier on the lock screen. Lock to create or open another wallet. There is no recovery backdoor.
+
+Choose New secret and a template. Set a title, edit the fields and save. Open the record to attach a file, copy, export, reveal, edit or trash. When editing masked fields leave an unchanged field alone. Use Trash to restore or permanently remove. Exports require a new destination. Wallet size is capped at 16 MiB including encryption and base64 overhead. Maximum 20,000 records, 500 fields per record and 2 MiB per attachment. Keep labels within 256 characters and descriptions within 4,096.
+
+## Privacy
+|Level|Visibility|Idle minutes|Clipboard seconds|
+|---|---|---:|---:|
+|0 Trusted Workspace|Visible|off|off|
+|1 Relaxed|Visible|60|120|
+|2 Standard|Masked|10|30|
+|3 High Privacy|Masked, reauthenticate|2|15|
+|4 Maximum Privacy|Masked, app copy and exports blocked|1|5|
+
+Standard and higher remask individual reveals after 15 seconds. Lowering privacy requires your password. Level 0 persists until changed. All levels start locked. Lock before walking away. Close can hide the app. Choose Exit application from the tray for a complete exit.
+
+## Infrastructure tools
+Environment Studio stores one record per project/profile name. Import UTF-8 files under 1 MB or paste raw assignments. Visual edits use literal dotenv syntax including quotes. The parser accepts ASCII variable names, export prefixes, empty values, single/double quotes, escaped characters, multiline quoted text and comments. Unquoted # starts a comment. Duplicate keys and malformed lines are rejected. No expansion, execution or unescaping. Parser preserves BOM and CRLF but browser text inputs may normalize them. Compare uses literal values. Apply one incoming change and compare again. Preview example blanks all assignments. Manually inspect comments for secrets. Save before leaving. The editor closes after 60 seconds without edits at Standard and above.
+
+Link field writes an explicit @vault:record-id:field-id marker. Copy or export the dotenv field to resolve it against current same-wallet text. Deleted references, environments, files and values containing newlines, NUL, dollar, backslash or single quotes are rejected. Replace the marker manually for a literal. Existing external files never update.
+
+SSH keys generates Ed25519 or RSA keys or imports an unencrypted compatible private key. Use individual field exports. Exported private keys are unencrypted. Do not deploy without restrictive file permissions. Hosts files and SSH configuration open copies, review line changes and save encrypted records. They never apply system changes.
+
+## Backup and restore
+Use Security to change credentials, rotate keys, configure pre-change backups, save a manual encrypted copy, or export using a new password. Keep a verified encrypted copy off-device. Automatic backups share the original device and retain old authentication. Select Previous versions on the lock screen or Import backup with its password. Restoring creates a new wallet. Test recovery before relying on it. Plain JSON includes trash and all secret material. JSON reimport is unavailable.
+
+Ctrl+Alt+V opens the app. Ctrl+Alt+K opens Quick Access, arrows select and Enter opens. Escape dismisses. Ctrl+Alt+N/P/E/S opens new secret, generator, environments or SSH keys. Ctrl+Shift+L locks. Conflicts appear in Settings.

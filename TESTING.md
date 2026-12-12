@@ -1,0 +1,10 @@
+# Verification
+Run the commands in BUILD-AND-RELEASE.md. Unit and integration tests use synthetic data. tests/desktop.js launches an isolated profile, uses native-dialog replacements for temporary backup files and writes two fictional dashboard images. It writes to the system clipboard and registers global shortcuts. Use a disposable desktop, never an active session with private information. Run node tests/bench.js for a single-run microbenchmark. Test failures may leave temporary test profiles.
+
+## Windows 11 manual gate
+- Install as a standard user. Verify shortcut options, scaling at 100–200%, keyboard focus, system theme, reduced motion, contrast and screen-reader labels.
+- Verify startup opt-in, sign out, start locked, disable registration and uninstall. Confirm no leftover registration and preserved wallets. Repeat on Windows 10 before claiming compatibility.
+- Check tray states, restore, hide, close choices, shortcut collisions, Quick Access focus, suspend, session lock and full process exit.
+- Exercise two wallets, incorrect passwords, failed writes, power interruption, tamper, recovery, old-password snapshots, large files, removable storage and clipboard changes in another app.
+- Launch portable from writable USB without admin, move between machines and check self-contained data. Verify both editions read each other's backups.
+- Check full installer hash and dependency provenance. Test system SSH deployment, elevation and hosts rollback only in a disposable VM after implementation. Never automate against real hosts files.
