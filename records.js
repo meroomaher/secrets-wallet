@@ -23,6 +23,7 @@ function unique(list, max) {
 }
 function validate(d) {
   text(d.name);
+  if (d.audit !== undefined) require("./audit").validate(d.audit);
   if (d.icon !== undefined) check(["◇", "◈", "⬡", "✦"].includes(d.icon));
   level(d.level);
   if (d.timers !== undefined) {
@@ -60,6 +61,12 @@ function validate(d) {
         typeof r.trash === "boolean",
     );
     text(r.description, 4096);
+    if (r.expires !== undefined && r.expires !== "") {
+      check(
+        /^\d{4}-\d{2}-\d{2}$/.test(text(r.expires)) &&
+          new Date(r.expires).toISOString().slice(0, 10) === r.expires,
+      );
+    }
     unique(r.fields, 500);
     for (const f of r.fields) {
       text(f.key);
@@ -102,6 +109,7 @@ function update(d, r) {
     title: r.title,
     category: r.category,
     description: r.description,
+    expires: r.expires ?? old?.expires ?? "",
     tags: r.tags,
     collection: r.collection,
     favorite: r.favorite,

@@ -8,3 +8,5 @@ Run the commands in BUILD-AND-RELEASE.md. Unit and integration tests use synthet
 - Exercise two wallets, incorrect passwords, failed writes, power interruption, tamper, recovery, old-password snapshots, large files, removable storage and clipboard changes in another app.
 - Launch portable from writable USB without admin, move between machines and check self-contained data. Verify both editions read each other's backups.
 - Check full installer hash and dependency provenance. Test system SSH deployment, elevation and hosts rollback only in a disposable VM after implementation. Never automate against real hosts files.
+
+On Windows the desktop test requests enrollment through real Electron safeStorage. File and confirmation dialogs are substituted for fixtures. Manually check warnings, cancellation, unavailable storage, account isolation, Windows ACLs and local writer contention. Playwright does not establish sandbox enforcement.

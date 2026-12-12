@@ -11,10 +11,10 @@ Linux Electron with a sandbox-configured renderer, typed checks on selected Java
 ![Light dashboard with fictional records](light.png)
 
 ## Implemented with limited verification
-Other profile policies, authentication changes, key-file-only operation, rotation, text and binary fields, linked dotenv generation, environment diff, configuration snapshots, per-change backups, SSH import, RSA, generators, export prompts, tray, close and startup handling. Core tests cover selected functions separately. Native Windows runs, installer and portable tests have not run. No .exe files exist in this delivery.
+Native policy transitions, authentication changes, key-file-only operation, rotation, text and binary fields, linked dotenv generation, environment diff, configuration snapshots, per-change backups, SSH import, RSA, generators, export prompts, tray, close and startup handling. Core tests cover selected functions separately. Native Windows runs, installer and portable tests have not run. No .exe files exist in this delivery.
 
 ## Results
-Local unit and integration suite passed 13 tests. Prettier and syntax checks passed. Selected module TypeScript checking passed. Linux directory packaging and packaged desktop smoke passed. Development checks initially caught unsupported native Argon2 and asynchronous clipboard handling. Both were fixed and retested. Production npm audit reported zero known vulnerabilities. Full audit still reported ten moderate findings in the glob build dependency chain after tar and minimatch updates. Do not dismiss these or assume an audit is a security review. No independent cryptographic, penetration, accessibility or platform certification.
+Local unit and integration suite passed 23 tests. Prettier and syntax checks passed. Selected module TypeScript checking passed. Linux directory packaging and packaged desktop smoke passed. Development checks initially caught unsupported native Argon2 and asynchronous clipboard handling. Both were fixed and retested. Production npm audit reported zero known vulnerabilities. Full audit still reported ten moderate findings in the glob build dependency chain after tar and minimatch updates. Do not dismiss these or assume an audit is a security review. No independent cryptographic, penetration, accessibility or platform certification.
 
 Single sample per fixture using Node 24.22.3 in Linux. Encode includes JSON and GCM. Open includes worker startup, Argon2id, GCM, validation and redaction. Scan is a metadata filter. No disk, UI rendering, IPC, RSS or percentile measurements. See tests/bench.js.
 
@@ -28,7 +28,7 @@ Single sample per fixture using Node 24.22.3 in Linux. Encode includes JSON and 
 ## Resume
 Read SECURITY.md and THREAT-MODEL.md before using fixtures. Clone the supplied bundle with git clone -b feature/offline-vault AurorasVault.bundle vault and follow BUILD-AND-RELEASE.md. Add the GitHub remote separately, fetch, compare any new history and push only a reviewed feature branch. The owner must establish a PR base if the remote is still empty. Do not merge automatically.
 
-Next address P2 native authentication design and concurrency review, P3 organization and P4 privacy testing, then the P5–P9 gaps in the matrix. Implement native key deployment and privileged hosts changes only with Windows fixtures and ACL review. Complete P10–P11 Windows checks and run P12 through a Windows runner. Expected outputs if successful are dist/AurorasVault-Setup-x64.exe and dist/AurorasVault-Portable-x64.exe. The local Linux directory build is for testing on a compatible graphical Linux system only.
+Continue with the open Windows authentication gates and P5–P9 gaps in the matrix. Implement native key deployment and privileged hosts changes only with Windows fixtures and ACL review. Complete P10–P11 Windows checks and run P12 through a Windows runner. Expected outputs if successful are dist/AurorasVault-Setup-x64.exe and dist/AurorasVault-Portable-x64.exe. The local Linux directory build is for testing on a compatible graphical Linux system only.
 
 ## Continuation
 Storage serialization and the guided onboarding increment passed local checks. The Linux Electron test includes demo creation, combined-factor reopen and sidebar toggling. Native Windows behavior remains unverified.
@@ -40,3 +40,8 @@ Installed Windows account access is implemented but unverified on Windows. Unit 
 P3 packaged Linux checks passed template creation without value carryover, reveal and hide all, bulk move, parent filtering and grid layout. Initial selectors for the template and collection were corrected after timeouts and ambiguity.
 
 P4 temporary trust is main-process session state only. Timer overrides are encrypted. The packaged Linux workflow covered all five levels, temporary access ending on lock, reauthentication, blocked Maximum controls and preserving a changed clipboard. The full suite passed 22 core tests at this checkpoint.
+
+## Latest verification
+All 23 core tests passed. Format, syntax, selected type checks and packaged Linux desktop test passed including all five profiles, replacement clipboard preservation, temporary trust ending on lock, local security review, expiration reminders, RSA migration and uncaught renderer error checks. Two earlier GUI assertions failed on the template accessible name and ambiguous collection text. Both were fixed and rerun. The audit numbers above are from the earlier dependency scan. No dependency versions were changed in this increment.
+
+GitHub still returned no refs on remote inspection and rejected the dry-run push for missing credentials. PR-DRAFT.md is a local draft. No remote change or Windows execution occurred.

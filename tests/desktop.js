@@ -20,7 +20,8 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
   try {
     const w = await app.firstWindow();
     w.setDefaultTimeout(5000);
-    w.on("pageerror", (e) => console.log(e.name));
+    const failures = [];
+    w.on("pageerror", (e) => failures.push(e.name));
     const click = (name) =>
       w.getByRole("button", { name, exact: true }).first().click();
     const fill = (name, value) =>
@@ -35,6 +36,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Create wallet");
     await click("New secret");
     await fill("Title", "Atlas staging");
+    await w.getByLabel("Expiration date").fill("2024-01-01");
     await fill("Value", "synthetic");
     await click("Save record");
     await click("Atlas staging");
@@ -86,12 +88,18 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w.getByText("Lab machine").waitFor();
     await click("Overview");
     await w.getByLabel("Theme").selectOption("dark");
+    await w.getByText("Expired or due within 30 days").waitFor();
+    await w.getByText("Copied", { exact: true }).waitFor({ state: "hidden" });
     await w.screenshot({ path: "dashboard.png" });
     await app.evaluate(({ dialog }, backup) => {
       dialog.showSaveDialogSync = () => backup;
       dialog.showOpenDialogSync = () => [backup];
     }, backup);
     await click("Security");
+    await click("Review wallet locally");
+    await fill("Master password", pass);
+    await click("Continue");
+    await w.getByText("Recent wallet changes").waitFor();
     await fill("Clipboard seconds", "1");
     await click("Save timers");
     await fill("Master password", pass);
@@ -269,6 +277,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       assert.equal(await w.getByText("Enroll Windows account").count(), 0);
       assert((await w.evaluate(() => window.vault.accountEnroll())).error);
     }
+    assert.deepEqual(failures, []);
     console.log("desktop passed");
   } finally {
     await app.close();

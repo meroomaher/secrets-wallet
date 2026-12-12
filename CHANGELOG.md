@@ -1,2 +1,5 @@
 # 0.1.0 development snapshot
 Local password wallets, dynamic records and attachments, privacy profiles, environment and SSH tools, encrypted backups, configuration snapshots, tray and Quick Access. Unsigned and incomplete. No Windows or security certification. See IMPLEMENTATION-STATUS.md for gaps.
+
+## Continuation
+Coordinated wallet commits, guided setup, optional examples, RSA-OAEP unlock, installed Windows account integration, reusable templates, bulk organization, temporary privacy, timer limits, local password checks, expiry reminders and encrypted change history.

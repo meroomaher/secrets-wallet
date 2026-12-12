@@ -515,6 +515,7 @@ function navigate(target) {
     content,
   );
   main.replaceChildren(nav, article);
+  window.scrollTo(0, 0);
   if (target === "Search") search.focus();
   if (page === "New secret") editor();
   else if (page === "Settings") settings();
@@ -552,7 +553,23 @@ function overview() {
       ),
     );
   }
-  content.append(cards, el("h2", "Recently modified"));
+  content.append(cards);
+  const soon = live
+    .filter(
+      (x) => x.expires && Date.parse(x.expires) <= Date.now() + 30 * 86400000,
+    )
+    .sort((a, b) => a.expires.localeCompare(b.expires));
+  if (soon.length) {
+    content.append(el("h2", "Expired or due within 30 days"));
+    for (const x of soon.slice(0, 10))
+      content.append(
+        row(
+          el("strong", x.expires),
+          button(x.title, () => detail(x)),
+        ),
+      );
+  }
+  content.append(el("h2", "Recently modified"));
   const recent = live
     .sort((a, b) => b.updated.localeCompare(a.updated))
     .slice(0, 6);
@@ -725,6 +742,7 @@ async function mutate(op, args) {
 }
 function detail(r) {
   content.replaceChildren(el("h1", r.title), el("p", r.description));
+  if (r.expires) content.append(el("p", "Expires " + r.expires));
   const action = (name, op) => button(name, () => mutate(op, { id: r.id }));
   if (r.trash) {
     content.append(
@@ -810,6 +828,7 @@ function editor(record, initial) {
   const title = input("Title", record?.title),
     category = input("Category", record?.category || "Generic secret"),
     desc = input("Description", record?.description),
+    expires = input("Expiration date", record?.expires, "date"),
     tags = input("Tags", record?.tags),
     collection = input("Collection", record?.collection),
     fav = input("Favorite", "", "checkbox");
@@ -885,6 +904,7 @@ function editor(record, initial) {
     row(title, category),
     desc,
     row(tags, collection),
+    label("Expiration date", expires),
     row("Favorite", fav),
     list,
     row(
@@ -901,6 +921,7 @@ function editor(record, initial) {
               title: title.value,
               category: category.value,
               description: desc.value,
+              expires: expires.value,
               tags: tags.value,
               collection: collection.value,
               favorite: fav.checked,
@@ -1146,8 +1167,37 @@ function security() {
   const next = input("New password", "", "password"),
     repeat = input("Confirm new password", "", "password");
   const { method, generate } = factorsPicker(next, repeat);
+  const findings = el("div");
+  const scan = button("Review wallet locally", async () => {
+    const report = await authorized("inspect", {}, 0);
+    const recordsById = new Map(data.records.map((r) => [r.id, r]));
+    findings.replaceChildren(
+      el(
+        "p",
+        "Checked non-empty password, passphrase, passwd and pwd fields outside Trash. Name-based checks may miss credentials.",
+      ),
+      el("strong", report.versions + " automatic versions on this device"),
+    );
+    for (const [title, ids] of [
+      ["Passwords under 12 characters", report.short],
+      ["Repeated passwords", report.reused],
+    ]) {
+      findings.append(el("h3", title + " · " + ids.length + " records"));
+      for (const id of ids.slice(0, 50)) {
+        const record = recordsById.get(id);
+        if (record) findings.append(button(record.title, () => detail(record)));
+      }
+    }
+    findings.append(el("h3", "Recent wallet changes"));
+    for (const entry of report.history.slice(0, 20))
+      findings.append(
+        el("p", new Date(entry.at).toLocaleString() + " · " + entry.label),
+      );
+  });
   content.replaceChildren(
     el("h1", "Security"),
+    scan,
+    findings,
     el("strong", profiles[data.level]),
     el(
       "p",

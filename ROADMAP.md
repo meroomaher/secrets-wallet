@@ -1,3 +1,6 @@
 # Roadmap
 P0 governance and CI → P1 shell → P2 authenticated format → P3 records → P4 policy → P5 dotenv → P6 links and random generation → P7 keys → P8 Windows files → P9 recovery → P10 desktop → P11 hardening → P12 distribution.
 Each increment requires runnable tests, manual UI review, security review and matrix update before acceptance. Native operations require Windows evidence.
+
+## Continuation checkpoint
+Carry native account verification, hardware-backed PIN protection and Hello forward as P2 gates. The next portable increment should address P5 profile history, project organization, example comment review and required-variable diagnostics. Re-run encrypted import and locked-state tests after every format or policy change.

@@ -102,7 +102,10 @@ function list() {
       .map((x) => x.slice(0, -9)),
   };
 }
-function persist(next, rewrap = false) {
+const audit = require("./audit");
+function persist(next, event, rewrap = false) {
+  if (!rewrap) next = { ...next, data: audit.record(next.data, event) };
+
   next.stamp = storage.save(root, next, s?.data.retention, rewrap);
   if (s && s.key !== next.key) s.key.fill(0);
   s = next;
@@ -285,7 +288,7 @@ async function action(op, a) {
       last = Date.now();
       if (!next.id) {
         next.id = randomUUID();
-        persist(next);
+        persist(next, op);
       } else {
         s = next;
         menu();
@@ -317,6 +320,13 @@ async function action(op, a) {
       live();
       return list();
     }
+    if (op === "inspect") {
+      await auth();
+      return {
+        ...audit.inspect(s.data),
+        versions: historyStore.list(root, s.id).length,
+      };
+    }
     if (op === "timers") {
       check(level > 0);
       const updated = privacy.validate(level, a.timers);
@@ -324,7 +334,7 @@ async function action(op, a) {
       const timers = { ...s.data.timers, [level]: updated };
       await clear();
       live();
-      persist({ ...s, data: { ...s.data, timers } });
+      persist({ ...s, data: { ...s.data, timers } }, op);
       return sessionView();
     }
     if (op === "profile") {
@@ -339,11 +349,14 @@ async function action(op, a) {
         menu();
       } else {
         try {
-          persist({
-            ...s,
-            temporary: null,
-            data: { ...s.data, level: requested },
-          });
+          persist(
+            {
+              ...s,
+              temporary: null,
+              data: { ...s.data, level: requested },
+            },
+            op,
+          );
         } catch (error) {
           if (requested > level) lock();
           throw error;
@@ -359,11 +372,14 @@ async function action(op, a) {
         const next = await v.create(s.data, replacement);
         await v.verify(next, replacement);
         live();
-        persist({
-          ...s,
-          ...next,
-          method: op === "rotate" ? s.method : a.method || 0,
-        });
+        persist(
+          {
+            ...s,
+            ...next,
+            method: op === "rotate" ? s.method : a.method || 0,
+          },
+          op,
+        );
         if (accounts?.exists(s.id)) {
           try {
             accounts.forget(s.id);
@@ -376,7 +392,7 @@ async function action(op, a) {
         const header = await v.wrap(s.key, replacement);
         await v.verify({ header, key: s.key }, replacement);
         live();
-        persist({ ...s, header, method: a.method || 0 }, true);
+        persist({ ...s, header, method: a.method || 0 }, op, true);
       }
       return true;
     }
@@ -513,7 +529,7 @@ async function action(op, a) {
         throw Error();
     }
     live();
-    persist({ ...s, data: r.validate(d) });
+    persist({ ...s, data: r.validate(d) }, op);
     return sessionView();
   } finally {
     busy = false;

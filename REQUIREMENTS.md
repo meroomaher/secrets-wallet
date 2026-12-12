@@ -36,8 +36,8 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |26|P6|Partial, password, UUID and encoded bytes|records|R|Missing passphrases, policy controls and connection builder|
 |27|P9|Partial, complete encrypted copies, JSON and field exports|main, crypto|E B|No selective merge, JSON input, CSV, ZIP or recipient encryption|
 |28|P9|Partial, pre-change versions and manual recovery|history, main|B E|No external scheduling or recovery wizard|
-|29|P1|Partial, dashboard counts and modified records|ui/app|E|No expiry or backup widgets|
-|30|P4|Partial, authentication and backups|ui/app|E|Audit, weak/reused analysis and recommendations absent|
+|29|P1|Partial, dashboard counts, expiry and modified records|ui/app|E|No backup widget|
+|30|P4|Partial, local password review and change history|audit, ui/app|audit.test.js, E|Limited heuristic and history coverage, no key export reminders|
 |31|P10|Unverified, tray menu and three states|main, ui/*.png|E startup|W actual notification area|
 |32|P10|Partial, close choices and exit|main|E quit|W close and minimize paths|
 |33|P10|Partial, installed startup opt-in|main|—|W uninstall cleanup and portable startup unavailable|
