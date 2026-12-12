@@ -12,10 +12,13 @@ module.exports = async function (d, a) {
     });
   } else {
     check(["ed25519", "rsa3072", "rsa4096"].includes(a.algorithm));
-    const { privateKey: key } = await promisify(crypto.generateKeyPair)(
-      a.algorithm === "ed25519" ? "ed25519" : "rsa",
-      { modulusLength: Number(a.algorithm.slice(3)) || 3072 },
-    );
+    const generate = promisify(crypto.generateKeyPair);
+    const { privateKey: key } =
+      a.algorithm === "ed25519"
+        ? await generate("ed25519", {})
+        : await generate("rsa", {
+            modulusLength: Number(a.algorithm.slice(3)),
+          });
     privateKey = ssh.parsePrivateKey(
       key.export({ format: "pem", type: "pkcs8" }),
       "pkcs8",

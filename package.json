@@ -7,10 +7,13 @@
   "private": true,
   "main": "main.js",
   "scripts": {
-    "test": "node --test tests/*.test.js",
+    "test": "node --test --test-isolation=none tests/*.test.js",
     "start": "electron .",
     "pack:win": "electron-builder --win nsis portable --x64",
-    "format": "prettier --write *.js ui tests package.json"
+    "format": "prettier --write *.js ui tests package.json",
+    "check": "tsc --allowJs --checkJs --noEmit --skipLibCheck --target es2024 --module commonjs records.js links.js crypto.js ssh.js derive.js",
+    "desktop": "node tests/desktop.js",
+    "lint": "prettier --check *.js ui tests package.json && node --check main.js && node --check ui/app.js && node --check preload.js"
   },
   "build": {
     "appId": "ae.auroras.vault",
@@ -31,10 +34,12 @@
     }
   },
   "devDependencies": {
+    "@types/node": "^24.19.5",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
     "playwright": "^1.66.0",
-    "prettier": "^3.10.2"
+    "prettier": "^3.10.2",
+    "typescript": "^5.9.3"
   },
   "dependencies": {
     "hash-wasm": "4.13.0",

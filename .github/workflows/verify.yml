@@ -1,0 +1,60 @@
+name: Verify and package
+on:
+  push:
+    branches: ['**']
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  verify:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    env:
+      NODE_USE_ENV_PROXY: '1'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020
+        with:
+          node-version: '24.22.3'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: node node_modules/electron/install.js
+      - run: npm audit --omit=dev
+      - run: npm audit --audit-level=high
+      - run: npm run lint
+      - run: npm run check
+      - name: Scan tracked files for key material and common token formats
+        shell: bash
+        run: |
+          if git grep -IlE -- '-----BEGIN (OPENSSH |RSA |EC )?PRIVATE KEY-----|gh[pousr]_[[:alnum:]]{36}|AKIA[0-9A-Z]{16}' ; then exit 1; fi
+      - run: node --test --test-isolation=none --test-reporter=junit --test-reporter-destination=report.xml tests/*.test.js
+      - if: runner.os == 'Linux'
+        run: xvfb-run -a npm run desktop
+      - if: runner.os == 'Windows'
+        run: npm run desktop
+      - if: runner.os == 'Windows'
+        run: npm run pack:win -- --publish never
+      - if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          Get-ChildItem dist/*.exe | Get-FileHash -Algorithm SHA256 | ForEach-Object { "$($_.Hash)  $([IO.Path]::GetFileName($_.Path))" } | Set-Content dist/SHA256SUMS.txt
+          npm sbom --sbom-format=cyclonedx --omit=dev > dist/sbom.json
+          Copy-Item CHANGELOG.md dist/release-notes.md
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: auroras-${{ runner.os }}-${{ github.sha }}
+          path: |
+            report.xml
+            dist/*.exe
+            dist/SHA256SUMS.txt
+            dist/sbom.json
+            dist/release-notes.md
