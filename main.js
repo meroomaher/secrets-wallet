@@ -39,7 +39,7 @@ let win,
   generated,
   settings = { theme: "system", close: "ask", minimize: false, startup: false },
   conflicts = [];
-const walletPath = (id) => path.join(root, r.uuid(id) + ".aurvault");
+const storage = require("./storage");
 const hash = (x) => createHash("sha256").update(x).digest("hex");
 async function clear() {
   clearTimeout(clearTimer);
@@ -87,16 +87,8 @@ function list() {
       .map((x) => x.slice(0, -9)),
   };
 }
-function persist(next, bytes = v.encode(next)) {
-  const file = walletPath(next.id);
-  if (next.stamp) {
-    const previous = v.read(file);
-    check(hash(previous) === next.stamp);
-    if (s?.data.retention)
-      historyStore.snapshot(root, next.id, previous, s.data.retention);
-  } else check(!fs.existsSync(file));
-  v.atomic(file, bytes);
-  next.stamp = hash(bytes);
+function persist(next, rewrap = false) {
+  next.stamp = storage.save(root, next, s?.data.retention, rewrap);
   if (s && s.key !== next.key) s.key.fill(0);
   s = next;
   menu();
@@ -218,7 +210,8 @@ async function action(op, a) {
         if (op === "revision") {
           check(historyStore.list(root, a.id).includes(a.revision));
           file = path.join(historyStore.directory(root, a.id), a.revision);
-        } else file = op === "unlock" ? walletPath(a.id) : select();
+        } else
+          file = op === "unlock" ? storage.walletPath(root, a.id) : select();
         if (!file) return false;
         const bytes = v.read(file);
         const secret = credential(a.method, a.password);
@@ -229,7 +222,7 @@ async function action(op, a) {
           next = await v.create(next.data, secret);
         }
         if (op === "unlock") {
-          next.stamp = hash(bytes);
+          next.stamp = storage.stamp(bytes);
           next.id = a.id;
         }
       }
@@ -272,10 +265,7 @@ async function action(op, a) {
         const header = await v.wrap(s.key, replacement);
         await v.verify({ header, key: s.key }, replacement);
         live();
-        persist(
-          { ...s, header, method: a.method || 0 },
-          Buffer.concat([header, v.read(walletPath(s.id)).subarray(80)]),
-        );
+        persist({ ...s, header, method: a.method || 0 }, true);
       }
       return true;
     }

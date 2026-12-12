@@ -16,7 +16,7 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |11|P3|Partial, built-in templates|ui/app|E generic|Verify every template, add saved custom templates|
 |12|P3|Partial, tags, collection label, favorites|records, ui/app|R|No hierarchy, bulk actions or grid|
 |13|P3|Partial, active-wallet metadata|ui/app|E title|Missing ranking, value search and variable index|
-|14|P2|Partial, AUR1 and rotation|crypto, derive|C B|External review, migration, concurrency and power loss|
+|14|P2|Partial, AUR1 and rotation|crypto, derive, storage|C B storage.test.js|External review, migration, Windows contention and power loss|
 |15.1|P2|Partial, password and change|crypto, main|C E|Length-only feedback, no recovery factors|
 |15.2|P2|Absent, PIN|—|—|Require device protection and retry policy|
 |15.3|P2|Absent, Windows account and Hello|—|—|Native design and validation|
