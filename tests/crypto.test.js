@@ -64,3 +64,21 @@ test("worker matches Node Argon2id", async () => {
     s.key,
   );
 });
+test("dedicated and combined factors require correct material", async () => {
+  const f = require("../factors"),
+    file = f.generate(),
+    second = f.generate();
+  const combined = f.combine(2, password, file);
+  const bytes = v.encode(await v.create({ records: [] }, combined));
+  await v.decode(bytes, f.combine(2, password, file));
+  for (const bad of [
+    f.combine(1, "", file),
+    f.combine(2, password, second),
+    f.combine(2, password + "x", file),
+    password,
+  ])
+    await assert.rejects(v.decode(bytes, bad));
+  assert.throws(() => f.combine(2, "", file));
+  file[5] ^= 1;
+  assert.throws(() => f.combine(1, "", file));
+});

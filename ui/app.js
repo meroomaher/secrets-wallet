@@ -69,23 +69,39 @@ async function call(op, args) {
   if (response.error) throw Error();
   return response.result;
 }
+let activeMethod = 0;
+const methods = ["Master password", "Key file only", "Password + key file"];
+function factorsPicker(p, repeat) {
+  const method = select(methods, methods[0]);
+  method.setAttribute("aria-label", "Authentication method");
+  method.onchange = () => {
+    p.disabled = repeat.disabled = method.selectedIndex === 1;
+    if (p.disabled) p.value = repeat.value = "";
+  };
+  const generate = button("Generate key file", async () => {
+    if (await call("newKeyFile"))
+      notify("Saved. Select this file when prompted.");
+  });
+  return { method, generate };
+}
 function promptPassword() {
   return new Promise((resolve) => {
     const modal = el("dialog"),
       p = input("Master password", "", "password");
     modal.append(
-      el("h3", "Confirm your identity"),
+      el("h3", "Confirm · " + methods[activeMethod]),
       p,
       row(
         button("Cancel", () => modal.close()),
         button("Continue", () => modal.close("yes"), true),
       ),
     );
+    p.disabled = activeMethod === 1;
     modal.onclose = () => {
       const password = p.value;
       p.value = "";
       modal.remove();
-      resolve(modal.returnValue === "yes" ? password : "");
+      resolve(modal.returnValue === "yes" ? password : null);
     };
     document.body.append(modal);
     modal.showModal();
@@ -93,6 +109,7 @@ function promptPassword() {
 }
 async function authorized(op, args = {}, threshold = 3) {
   const password = data.level >= threshold ? await promptPassword() : undefined;
+  if (password === null) throw Error();
   return call(op, { ...args, password });
 }
 const system = matchMedia("(prefers-color-scheme: light)");
@@ -123,6 +140,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
     profile = select(profiles, profiles[2]),
     wallets = select(info.wallets, info.wallets[0]),
     strength = el("p");
+  const { method, generate } = factorsPicker(p, repeat);
   p.oninput = () =>
     (strength.textContent =
       p.value.length < 12
@@ -137,12 +155,14 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
         return notify("Passwords must match");
       const result = await call(mode, {
         password: p.value,
+        method: method.selectedIndex,
         name: name.value,
         level: profile.selectedIndex,
         id: wallets.value,
       });
       if (result) {
         info = await call("list");
+        activeMethod = method.selectedIndex;
         data = result;
         p.value = repeat.value = "";
         navigate("Overview");
@@ -187,7 +207,9 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
               id,
               revision: versions[picker.selectedIndex],
               password: p.value,
+              method: method.selectedIndex,
             });
+            activeMethod = method.selectedIndex;
             info = await call("list");
             navigate("Overview");
           }),
@@ -196,7 +218,15 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
       panel,
     );
   }
-  section.append(p);
+  section.append(method, p);
+  if (create)
+    section.append(
+      generate,
+      el(
+        "p",
+        "For key-file modes keep a separate backup. A missing factor means permanent loss.",
+      ),
+    );
   if (create)
     section.append(
       repeat,
@@ -812,21 +842,29 @@ function environment(source, record) {
 function security() {
   const next = input("New password", "", "password"),
     repeat = input("Confirm new password", "", "password");
+  const { method, generate } = factorsPicker(next, repeat);
   content.replaceChildren(
     el("h1", "Security"),
     el("strong", profiles[data.level]),
-    el("p", "Master password · Argon2id · AES-256-GCM"),
+    el("p", methods[activeMethod] + " · Argon2id · AES-256-GCM"),
     el(
       "p",
       "Old backups keep their original passwords. Restore from the locked screen.",
     ),
+    label("New authentication or export protection", method),
+    generate,
     next,
     repeat,
-    button("Change password", async () => {
+    button("Change authentication", async () => {
       if (next.value !== repeat.value) return notify("Passwords must match");
-      await authorized("password", { next: next.value }, 0);
+      await authorized(
+        "password",
+        { next: next.value, method: method.selectedIndex },
+        0,
+      );
+      activeMethod = method.selectedIndex;
       security();
-      notify("Password updated");
+      notify("Authentication updated");
     }),
     button("Rotate encryption key", async () => {
       await authorized("rotate", {}, 0);
@@ -860,9 +898,15 @@ function security() {
       button("Export JSON (plaintext)", async () => {
         if (await authorized("exportJSON", {}, 2)) notify("JSON saved");
       }),
-      button("Export with new password", async () => {
+      button("Export encrypted copy", async () => {
         if (next.value !== repeat.value) return notify("Passwords must match");
-        if (await authorized("exportEncrypted", { next: next.value }, 2)) {
+        if (
+          await authorized(
+            "exportEncrypted",
+            { next: next.value, method: method.selectedIndex },
+            2,
+          )
+        ) {
           security();
           notify("Encrypted export saved");
         }

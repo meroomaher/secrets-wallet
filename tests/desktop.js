@@ -106,6 +106,36 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       ),
       true,
     );
+    await app.evaluate(
+      ({ dialog }, file) => {
+        dialog.showSaveDialogSync = () => file;
+        dialog.showOpenDialogSync = () => [file];
+        dialog.showMessageBoxSync = () => 1;
+      },
+      path.join(files, "fixture.key"),
+    );
+    await click("New wallet");
+    await fill("Wallet name", "Two factors");
+    await w.getByLabel("Authentication method").selectOption({ index: 2 });
+    await click("Generate key file");
+    await w.getByText(/Saved. Select this file/).waitFor();
+    await fill("Master password", pass);
+    await fill("Confirm password", pass);
+    const existing = fs.readdirSync(dir).filter((x) => x.endsWith(".aurvault"));
+    await click("Create wallet");
+    await w.getByText("Two factors").waitFor();
+    const added = fs
+      .readdirSync(dir)
+      .find((x) => x.endsWith(".aurvault") && !existing.includes(x));
+    await click("Lock");
+    await w.getByLabel("Authentication method").selectOption({ index: 2 });
+    await w
+      .locator("select")
+      .filter({ hasText: added.slice(0, -9) })
+      .selectOption(added.slice(0, -9));
+    await fill("Master password", pass);
+    await click("Unlock");
+    await w.getByText("Two factors").waitFor();
     console.log("desktop passed");
   } finally {
     await app.close();

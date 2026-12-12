@@ -104,7 +104,23 @@ function persist(next, bytes = v.encode(next)) {
 function select() {
   return dialog.showOpenDialogSync(win, { properties: ["openFile"] })?.[0];
 }
-function output(bytes, plain) {
+const factors = require("./factors");
+function credential(mode, password) {
+  if (mode === undefined || mode === 0) return password;
+  check(mode === 1 || mode === 2);
+  const file = dialog.showOpenDialogSync(win, {
+    title: "Select dedicated Auroras key file",
+    properties: ["openFile"],
+  })?.[0];
+  check(file);
+  const bytes = v.read(file, 44);
+  try {
+    return factors.combine(mode, password, bytes);
+  } finally {
+    bytes.fill(0);
+  }
+}
+function output(bytes, plain, keyFile = false) {
   if (
     plain &&
     dialog.showMessageBoxSync(win, {
@@ -117,7 +133,11 @@ function output(bytes, plain) {
   )
     return false;
   const target = dialog.showSaveDialogSync(win, {
-    defaultPath: plain ? "export.txt" : "backup.aurvault",
+    defaultPath: keyFile
+      ? "Auroras.key"
+      : plain
+        ? "export.txt"
+        : "backup.aurvault",
     properties: ["showOverwriteConfirmation"],
   });
   if (!target) return false;
@@ -175,13 +195,21 @@ async function action(op, a) {
       v.atomic(prefs, JSON.stringify(settings));
       return list();
     }
+    if (op === "newKeyFile") {
+      const bytes = factors.generate();
+      try {
+        return output(bytes, true, true);
+      } finally {
+        bytes.fill(0);
+      }
+    }
     if (!s) {
       let next;
       if (op === "create") {
         check(r.text(a.name).trim());
         next = await v.create(
           { name: a.name, level: r.level(a.level), records: [] },
-          a.password,
+          credential(a.method, a.password),
         );
       } else {
         if (op === "revisions") return historyStore.list(root, a.id);
@@ -193,17 +221,19 @@ async function action(op, a) {
         } else file = op === "unlock" ? walletPath(a.id) : select();
         if (!file) return false;
         const bytes = v.read(file);
-        next = await v.decode(bytes, a.password);
+        const secret = credential(a.method, a.password);
+        next = await v.decode(bytes, secret);
         r.validate(next.data);
         if (op === "restore" || op === "revision") {
           next.key.fill(0);
-          next = await v.create(next.data, a.password);
+          next = await v.create(next.data, secret);
         }
         if (op === "unlock") {
           next.stamp = hash(bytes);
           next.id = a.id;
         }
       }
+      next.method = a.method || 0;
       live();
       last = Date.now();
       if (!next.id) {
@@ -217,8 +247,11 @@ async function action(op, a) {
     }
     const level = s.data.level;
     const auth = async () => {
-      await v.verify(s, a.password);
+      check(a.password !== null);
+      const secret = credential(s.method, a.password);
+      await v.verify(s, secret);
       live();
+      return secret;
     };
     if (op === "profile") {
       if (r.level(a.level) < level) await auth();
@@ -229,16 +262,18 @@ async function action(op, a) {
       return r.view(s.data);
     }
     if (op === "password" || op === "rotate") {
-      await auth();
+      const secret = await auth();
       if (op === "rotate") {
-        const next = await v.create(s.data, a.password);
+        const next = await v.create(s.data, secret);
         live();
         persist({ ...s, ...next });
       } else {
-        const header = await v.wrap(s.key, a.next);
+        const replacement = credential(a.method, a.next);
+        const header = await v.wrap(s.key, replacement);
+        await v.verify({ header, key: s.key }, replacement);
         live();
         persist(
-          { ...s, header },
+          { ...s, header, method: a.method || 0 },
           Buffer.concat([header, v.read(walletPath(s.id)).subarray(80)]),
         );
       }
@@ -255,7 +290,7 @@ async function action(op, a) {
     if (op === "exportEncrypted") {
       check(level < 4);
       if (level >= 2) await auth();
-      const portable = await v.create(s.data, a.next);
+      const portable = await v.create(s.data, credential(a.method, a.next));
       try {
         live();
         return output(v.encode(portable), false);
