@@ -31,3 +31,5 @@ For Key file only or Password + key file, choose Generate key file first, save i
 The four setup steps collect a name and icon, optional fictional examples, authentication, recovery retention, privacy and desktop preferences. Setup defaults to three previous versions. Pick zero to opt out. Toggle navigation with the menu button.
 
 Choose RSA private key to use a dedicated RSA-3072 or RSA-4096 unencrypted PKCS#8 PEM file. Generate RSA private key creates a new RSA-3072 key in a private location you choose. Protect this unencrypted file separately and retain a second secure copy. Choose the same key at unlock. SSH signing keys and password-encrypted PEM files are unsupported. Security → Change authentication can rewrap a wallet. A previous copy may still open with old factors.
+
+Only installed Windows builds offer account access in Security. Enroll only on a dedicated Windows account, then select the wallet ID and use the Windows account button at unlock. Keep portable factors for sensitive actions, revocation and migration. Rotate the encryption key to revoke the shortcut. This feature is awaiting Windows validation.

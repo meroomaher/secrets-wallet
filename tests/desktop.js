@@ -173,6 +173,28 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       .selectOption(added.slice(0, -9));
     await click("Unlock");
     await w.getByText("Orion staging").waitFor();
+    if (process.platform === "win32") {
+      await click("Security");
+      await click("Enroll Windows account");
+      await click("Continue");
+      await w.getByText(/Account file present/).waitFor();
+      await click("Lock");
+      await w
+        .locator("select")
+        .filter({ hasText: added.slice(0, -9) })
+        .selectOption(added.slice(0, -9));
+      await click("Unlock with enrolled Windows account");
+      await w.getByText("Orion staging").waitFor();
+      await click("Security");
+      await click("Rotate encryption key");
+      await click("Continue");
+      await w.getByText("Key rotated").waitFor();
+      assert(!fs.existsSync(path.join(dir, added + ".account")));
+    } else {
+      await click("Security");
+      assert.equal(await w.getByText("Enroll Windows account").count(), 0);
+      assert((await w.evaluate(() => window.vault.accountEnroll())).error);
+    }
     console.log("desktop passed");
   } finally {
     await app.close();

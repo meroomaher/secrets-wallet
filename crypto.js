@@ -103,8 +103,16 @@ async function decode(bytes, password) {
   check(bytes.length > end + 28);
   const header = Buffer.from(bytes.subarray(0, end)),
     key = await unwrap(header, password);
+  return decodeWithKey(bytes, key);
+}
+function decodeWithKey(bytes, key) {
   let plain;
   try {
+    const end = headerSize(bytes);
+    check(
+      key.length === 32 && bytes.length > end + 28 && bytes.length <= limit,
+    );
+    const header = Buffer.from(bytes.subarray(0, end));
     plain = open(key, bytes.subarray(end), magic);
     return { key, header, data: JSON.parse(plain.toString()) };
   } catch (e) {
@@ -142,6 +150,8 @@ function atomic(path, bytes) {
   }
 }
 module.exports = {
+  headerSize,
+  decodeWithKey,
   replaceHeader,
   check,
   create,

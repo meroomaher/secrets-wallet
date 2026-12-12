@@ -369,6 +369,16 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
       panel,
     );
   }
+  if (unlock && info.windows)
+    section.append(
+      button("Unlock with enrolled Windows account", async () => {
+        const result = await call("accountUnlock", { id: wallets.value });
+        activeMethod = result.method;
+        data = result.data;
+        info = await call("list");
+        navigate("Overview");
+      }),
+    );
   section.append(method, p);
   section.append(submit);
   const actions = row(themes());
@@ -1007,20 +1017,54 @@ function security() {
     repeat,
     button("Change authentication", async () => {
       if (next.value !== repeat.value) return notify("Passwords must match");
-      await authorized(
+      const changed = await authorized(
         "password",
         { next: next.value, method: method.selectedIndex },
         0,
       );
       activeMethod = method.selectedIndex;
+      info = await call("list");
       security();
-      notify("Authentication updated");
+      notify(
+        changed.cleanupFailed
+          ? "Changed. Obsolete account file could not be removed."
+          : "Authentication updated",
+      );
     }),
     button("Rotate encryption key", async () => {
-      await authorized("rotate", {}, 0);
-      notify("Key rotated");
+      const rotated = await authorized("rotate", {}, 0);
+      info = await call("list");
+      security();
+      notify(
+        rotated.cleanupFailed
+          ? "Rotated. Obsolete account file could not be removed."
+          : "Key rotated",
+      );
     }),
   );
+  if (info.windows) {
+    content.append(
+      el("h3", "Windows account access"),
+      el(
+        "p",
+        "Optional local unlock for this signed-in account. No Hello verification. Keep portable factors for recovery and sensitive actions. Changing authentication or rotating the encryption key revokes access.",
+      ),
+    );
+    if (info.accountEnabled)
+      content.append(
+        el(
+          "strong",
+          "Account file present. Rotate the encryption key to revoke.",
+        ),
+      );
+    else
+      content.append(
+        button("Enroll Windows account", async () => {
+          info = await authorized("accountEnroll", {}, 0);
+          security();
+        }),
+      );
+  }
   const count = select(["0", "3", "10", "30"], String(data.retention || 0));
   const name = input("Wallet name", data.name);
   content.append(

@@ -1,5 +1,6 @@
 const {
   app,
+  safeStorage,
   BrowserWindow,
   ipcMain,
   dialog,
@@ -74,9 +75,14 @@ function lock(refresh = true) {
     win.webContents.reloadIgnoringCache();
   menu();
 }
+const { accountStore, support } = require("./account");
+const accounts = support(process.platform, process.env.PORTABLE_EXECUTABLE_DIR)
+  ? accountStore(root, safeStorage)
+  : null;
 function list() {
   return {
     settings,
+    accountEnabled: !!(s && accounts?.exists(s.id)),
     version: app.getVersion(),
     conflicts,
     windows:
@@ -217,6 +223,21 @@ async function action(op, a) {
     }
     if (!s) {
       let next;
+      if (op === "accountUnlock") {
+        check(accounts);
+        const next = await accounts.unlock(a.id, live);
+        try {
+          live();
+          r.validate(next.data);
+        } catch (error) {
+          next.key.fill(0);
+          throw error;
+        }
+        s = next;
+        last = Date.now();
+        menu();
+        return { method: next.method, data: r.view(next.data) };
+      }
       if (op === "create") {
         check(r.text(a.name).trim());
         next = await v.create(
@@ -266,6 +287,23 @@ async function action(op, a) {
       live();
       return secret;
     };
+    if (op === "accountEnroll") {
+      check(accounts);
+      await auth();
+      check(
+        dialog.showMessageBoxSync(win, {
+          type: "warning",
+          message:
+            "Allow this Windows account to unlock this wallet without portable factors? Other software running as you may access it. This does not verify Windows Hello.",
+          buttons: ["Cancel", "Allow account access"],
+          cancelId: 0,
+        }) === 1,
+      );
+      live();
+      await accounts.enroll(s, live);
+      live();
+      return list();
+    }
     if (op === "profile") {
       if (r.level(a.level) < level) await auth();
       generated = null;
@@ -276,10 +314,24 @@ async function action(op, a) {
     }
     if (op === "password" || op === "rotate") {
       const secret = await auth();
-      if (op === "rotate") {
-        const next = await v.create(s.data, secret);
+      if (op === "rotate" || accounts?.exists(s.id)) {
+        const replacement =
+          op === "rotate" ? secret : credential(a.method, a.next);
+        const next = await v.create(s.data, replacement);
+        await v.verify(next, replacement);
         live();
-        persist({ ...s, ...next });
+        persist({
+          ...s,
+          ...next,
+          method: op === "rotate" ? s.method : a.method || 0,
+        });
+        if (accounts?.exists(s.id)) {
+          try {
+            accounts.forget(s.id);
+          } catch {
+            return { cleanupFailed: true };
+          }
+        }
       } else {
         const replacement = credential(a.method, a.next);
         const header = await v.wrap(s.key, replacement);
