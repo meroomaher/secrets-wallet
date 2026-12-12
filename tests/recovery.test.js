@@ -29,3 +29,22 @@ test("attachment recovery, malformed snapshot rejection, rekey", async () => {
   delete recovered.records[0].fields[0].value;
   assert.throws(() => r.validate(recovered));
 });
+test("rolling snapshots preserve exact ciphertext and cap history", async () => {
+  const h = require("../history"),
+    path = require("path"),
+    fs = require("fs");
+  const root = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-history-")),
+    id = require("crypto").randomUUID();
+  try {
+    const bytes = v.encode(
+      await v.create({ name: "secret fixture" }, "test fixture password"),
+    );
+    for (let i = 0; i < 4; i++) h.snapshot(root, id, bytes, 3);
+    assert.equal(h.list(root, id).length, 3);
+    for (const file of h.list(root, id))
+      assert.deepEqual(v.read(path.join(h.directory(root, id), file)), bytes);
+    assert.throws(() => h.list(root, "../"));
+  } finally {
+    fs.rmSync(root, { recursive: true, force: true });
+  }
+});

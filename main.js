@@ -14,6 +14,7 @@ const {
 const path = require("path"),
   fs = require("fs"),
   { randomUUID, createHash } = require("crypto");
+const historyStore = require("./history");
 const v = require("./crypto"),
   { check } = v,
   r = require("./records");
@@ -87,8 +88,12 @@ function list() {
 }
 function persist(next, bytes = v.encode(next)) {
   const file = walletPath(next.id);
-  if (next.stamp) check(hash(v.read(file)) === next.stamp);
-  else check(!fs.existsSync(file));
+  if (next.stamp) {
+    const previous = v.read(file);
+    check(hash(previous) === next.stamp);
+    if (s?.data.retention)
+      historyStore.snapshot(root, next.id, previous, s.data.retention);
+  } else check(!fs.existsSync(file));
   v.atomic(file, bytes);
   next.stamp = hash(bytes);
   if (s && s.key !== next.key) s.key.fill(0);
@@ -173,13 +178,18 @@ async function action(op, a) {
           a.password,
         );
       } else {
-        check(["unlock", "restore"].includes(op));
-        const file = op === "unlock" ? walletPath(a.id) : select();
+        if (op === "revisions") return historyStore.list(root, a.id);
+        check(["unlock", "restore", "revision"].includes(op));
+        let file;
+        if (op === "revision") {
+          check(historyStore.list(root, a.id).includes(a.revision));
+          file = path.join(historyStore.directory(root, a.id), a.revision);
+        } else file = op === "unlock" ? walletPath(a.id) : select();
         if (!file) return false;
         const bytes = v.read(file);
         next = await v.decode(bytes, a.password);
         r.validate(next.data);
-        if (op === "restore") {
+        if (op === "restore" || op === "revision") {
           next.key.fill(0);
           next = await v.create(next.data, a.password);
         }
@@ -296,6 +306,15 @@ async function action(op, a) {
     const d = structuredClone(s.data),
       entry = d.records.find((x) => x.id === a.id);
     switch (op) {
+      case "retention":
+        check([0, 3, 10, 30].includes(a.count));
+        await auth();
+        d.retention = a.count;
+        break;
+      case "rename":
+        check(r.text(a.name).trim());
+        d.name = a.name;
+        break;
       case "save":
         r.update(d, a.record);
         break;

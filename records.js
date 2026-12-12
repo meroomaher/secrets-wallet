@@ -29,6 +29,7 @@ function unique(list, max) {
 function validate(d) {
   text(d.name);
   level(d.level);
+  if (d.retention !== undefined) check([0, 3, 10, 30].includes(d.retention));
   unique(d.records, 20000);
   for (const r of d.records) {
     for (const k of [

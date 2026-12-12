@@ -166,7 +166,36 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
     ),
   );
   if (create) section.append(name, profile);
-  if (unlock) section.append(wallets);
+  if (unlock) {
+    const panel = el("div");
+    wallets.onchange = () => panel.replaceChildren();
+    section.append(
+      wallets,
+      button("Previous versions", async () => {
+        const id = wallets.value,
+          versions = await call("revisions", { id });
+        if (!versions.length)
+          return notify("No automatic backups for this wallet");
+        const dates = versions.map((f) =>
+          new Date(Number(f.slice(0, 13))).toLocaleString(),
+        );
+        const picker = select(dates, dates[0]);
+        panel.replaceChildren(
+          picker,
+          button("Restore selected as copy", async () => {
+            data = await call("revision", {
+              id,
+              revision: versions[picker.selectedIndex],
+              password: p.value,
+            });
+            info = await call("list");
+            navigate("Overview");
+          }),
+        );
+      }),
+      panel,
+    );
+  }
   section.append(p);
   if (create)
     section.append(
@@ -803,6 +832,28 @@ function security() {
       await authorized("rotate", {}, 0);
       notify("Key rotated");
     }),
+  );
+  const count = select(["0", "3", "10", "30"], String(data.retention || 0));
+  const name = input("Wallet name", data.name);
+  content.append(
+    row(
+      name,
+      button("Rename wallet", () => mutate("rename", { name: name.value })),
+    ),
+    el("h3", "Automatic encrypted backups"),
+    el(
+      "p",
+      "Keep previous versions on this device before each change. Zero stops backups. Existing copies remain recoverable using their old passwords.",
+    ),
+    row(
+      count,
+      button("Set retention", async () =>
+        mutate("retention", {
+          count: Number(count.value),
+          password: await promptPassword(),
+        }),
+      ),
+    ),
   );
   if (data.level < 4)
     content.append(
