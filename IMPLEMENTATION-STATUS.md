@@ -1,0 +1,31 @@
+# Auroras Vault 0.1.0 • interim delivery
+**Development build for fictional fixtures only. Final acceptance is open.** Auroras Technologies · auroras.ae
+
+## Delivery state
+The supplied GitHub repository meroomaher/secrets-wallet cloned with no commits. The work is on local feature/offline-vault. A push dry run failed because Git had no username credentials. The connector repeatedly requested authentication and GitHub CLI returned HTTP 401. No pull request, push, main merge, hosted workflow or release. P0 has a runnable foundation. P1–P11 each have partial scope. P12 has an unsigned Linux test build and unexecuted Windows packaging configuration. See REQUIREMENTS.md for per-section tests and gaps.
+
+## Implemented and exercised
+Linux Electron with a sandbox-configured renderer, typed checks on selected JavaScript modules, a bounded authenticated snapshot store and a worker for password derivation. The packaged Playwright run exercised setup, password and combined-factor create and unlock, records, masking and reveal, clipboard readback, search, environment creation, Ed25519 generation, theme selection, preferences, Trusted Workspace, Quick Access routing and keyboard selection, encrypted backup and restore as a separate wallet, and locked IPC denial. Navigation for Quick Access was injected, and file dialogs were replaced with temporary test paths. Playwright launches Electron with test flags including no-sandbox in this environment. This does not verify OS sandbox enforcement.
+
+![Dark dashboard with fictional records](dashboard.png)
+![Light dashboard with fictional records](light.png)
+
+## Implemented with limited verification
+Other profile policies, authentication changes, key-file-only operation, rotation, text and binary fields, linked dotenv generation, environment diff, configuration snapshots, per-change backups, SSH import, RSA, generators, export prompts, tray, close and startup handling. Core tests cover selected functions separately. Native Windows runs, installer and portable tests have not run. No .exe files exist in this delivery.
+
+## Results
+Local unit and integration suite passed 13 tests. Prettier and syntax checks passed. Selected module TypeScript checking passed. Linux directory packaging and packaged desktop smoke passed. Development checks initially caught unsupported native Argon2 and asynchronous clipboard handling. Both were fixed and retested. Production npm audit reported zero known vulnerabilities. Full audit still reported ten moderate findings in the glob build dependency chain after tar and minimatch updates. Do not dismiss these or assume an audit is a security review. No independent cryptographic, penetration, accessibility or platform certification.
+
+Single sample per fixture using Node 24.22.3 in Linux. Encode includes JSON and GCM. Open includes worker startup, Argon2id, GCM, validation and redaction. Scan is a metadata filter. No disk, UI rendering, IPC, RSS or percentile measurements. See tests/bench.js.
+
+|Records or file|Bytes|Encode ms|Open ms|Scan ms|
+|---|---:|---:|---:|---:|
+| 100 | 32436 | 0.8 | 534.0 | 1.6 |
+| 1000 | 324036 | 2.9 | 343.3 | 1.9 |
+| 10000 | 3249036 | 30.6 | 447.3 | 7.5 |
+| attachment | 2796683 | 9.0 | 391.9 | 0.0 |
+
+## Resume
+Read SECURITY.md and THREAT-MODEL.md before using fixtures. Clone the supplied bundle with git clone -b feature/offline-vault AurorasVault.bundle vault and follow BUILD-AND-RELEASE.md. Add the GitHub remote separately, fetch, compare any new history and push only a reviewed feature branch. The owner must establish a PR base if the remote is still empty. Do not merge automatically.
+
+Next address P2 native authentication design and concurrency review, P3 organization and P4 privacy testing, then the P5–P9 gaps in the matrix. Implement native key deployment and privileged hosts changes only with Windows fixtures and ACL review. Complete P10–P11 Windows checks and run P12 through a Windows runner. Expected outputs if successful are dist/AurorasVault-Setup-x64.exe and dist/AurorasVault-Portable-x64.exe. The local Linux directory build is for testing on a compatible graphical Linux system only.

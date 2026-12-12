@@ -1,2 +1,56 @@
-# Requirements
-Section IDs follow the master specification. Pending implementation and verification for sections 1–47.
+# Traceability
+IDs use the numbered master specification. Each section groups its subrequirements. Partial means the listed subset exists. Unlisted subfeatures are open. Verification is limited to the test scopes below. No phase has native Windows acceptance. Source names omit .js. C, R, T and B denote tests/crypto.test.js, records.test.js, tools.test.js and recovery.test.js respectively. E is tests/desktop.js. W is the unexecuted manual Windows checklist in TESTING.md.
+
+|ID|Phase|State and scope|Sources|Automation|Manual proof and open work|
+|---|---|---|---|---|---|
+|01|P0|Partial, local branch|AGENTS.md|Git checks|Remote write unavailable|
+|02|P0|Partial, offline desktop|main|E|Disconnected Windows run|
+|03|P0|Partial, modular JS|ARCHITECTURE.md|npm run check|Split main and UI controllers further|
+|04|P0|Partial, documentation and commits|*.md|git bundle verify|PR blocked, no remote base|
+|05|P1|Partial, SVG, ICO, themes|ui/logo.svg, style.css|E|DPI, light mark, installer art|
+|06|P1|Partial, indeterminate loading|ui/index.html|E startup|Verify slow start and screen reader|
+|07|P1|Partial, compact setup|ui/app|E|No demo, recovery wizard or folder choice|
+|08|P1|Partial, sidebar and workspace|ui/app|E|Collapse, unified status bar and missing routes|
+|09|P3|Partial, managed wallets, rename, restore copy|main, history|E B|Move, delete and cross-wallet operations missing|
+|10|P3|Partial, dynamic fields, trash, files|records, ui/app|R B E|Test binary export and editing. No reveal-all|
+|11|P3|Partial, built-in templates|ui/app|E generic|Verify every template, add saved custom templates|
+|12|P3|Partial, tags, collection label, favorites|records, ui/app|R|No hierarchy, bulk actions or grid|
+|13|P3|Partial, active-wallet metadata|ui/app|E title|Missing ranking, value search and variable index|
+|14|P2|Partial, AUR1 and rotation|crypto, derive|C B|External review, migration, concurrency and power loss|
+|15.1|P2|Partial, password and change|crypto, main|C E|Length-only feedback, no recovery factors|
+|15.2|P2|Absent, PIN|—|—|Require device protection and retry policy|
+|15.3|P2|Absent, Windows account and Hello|—|—|Native design and validation|
+|15.4|P2|Absent, asymmetric unlock|—|—|Review recipient format|
+|15.5|P2|Partial, AVK1|factors, main|C E|Native picker and key-file-only recovery|
+|15.6|P2|Partial, password plus key file|factors|C E|No device combinations|
+|16|P4|Partial, five policies|records, main, ui/app|R E levels 0 and 2|Other levels, timers and temporary mode|
+|17|P4|Partial, guarded clipboard|main|E readback|Test replacement race, history, expiry|
+|18|P5|Partial, raw and visual editing|ui/env, ui/app|T E|Record per profile, per-profile history and descriptions missing|
+|19|P5|Partial, lexical differences and selective merge|ui/env, ui/app|T|Required-variable rules missing|
+|20|P5|Partial, blank values and preview|ui/env|T|Review comments manually, no allowlist|
+|21|P6|Partial, explicit text references|links, ui/app|T|Manual link flows, dependency mapping missing|
+|22|P7|Partial, Ed25519 and RSA, private key import|ssh|T E Ed25519|Verify RSA and PEM. No passphrase management or associations|
+|23|P7|Absent, managed deployment|—|—|W ACL and backup tests required|
+|24|P8|Partial, SSH snapshot editing and diff|ui/config, ui/app|T|No client launch or system apply|
+|25|P8|Partial, hosts snapshot editing and diff|ui/config, ui/app|T|No elevation, system apply or DNS flush|
+|26|P6|Partial, password, UUID and encoded bytes|records|R|Missing passphrases, policy controls and connection builder|
+|27|P9|Partial, complete encrypted copies, JSON and field exports|main, crypto|E B|No selective merge, JSON input, CSV, ZIP or recipient encryption|
+|28|P9|Partial, pre-change versions and manual recovery|history, main|B E|No external scheduling or recovery wizard|
+|29|P1|Partial, dashboard counts and modified records|ui/app|E|No expiry or backup widgets|
+|30|P4|Partial, authentication and backups|ui/app|E|Audit, weak/reused analysis and recommendations absent|
+|31|P10|Unverified, tray menu and three states|main, ui/*.png|E startup|W actual notification area|
+|32|P10|Partial, close choices and exit|main|E quit|W close and minimize paths|
+|33|P10|Partial, installed startup opt-in|main|—|W uninstall cleanup and portable startup unavailable|
+|34|P10|Partial, floating reuse of window|main, ui/app|E route and Enter|W global invocation, restoration and focus|
+|35|P10|Partial, fixed accelerators|main|E startup|W conflicts, no customization|
+|36|P10|Partial, theme and behavior|main, ui/app|E|No localization, density or advanced preferences|
+|37|P11|Partial, IPC gates, CSP and sandbox preferences|main, preload, ui/index.html|E locked denial|Independent review, injection and production sandbox tests|
+|38|P11|Partial, snapshots and metadata scan|tests/bench, crypto|C B benchmark|No tail latency, cancellation or RSS tests|
+|39|P12|Blocked, Windows build configuration|package.json|Workflow unrun|W both binaries|
+|40|P12|Partial, manual release strategy|BUILD-AND-RELEASE.md|—|Unsigned, no auto-update|
+|41|P11|Partial, unit, recovery and GUI|tests|C R T B E|W plus adverse cases|
+|42|P12|Unverified, build-only workflow|.github/workflows/verify.yml|Local equivalents only|Run hosted CI, protect version tags|
+|43–44|P0–12|Partial, local increments|ROADMAP.md, Git history|Local suite|No phase PRs or full acceptance|
+|45|P11|Open, release acceptance|TESTING.md|E subset|All missing capabilities and W|
+|46|P12|Partial delivery report|IMPLEMENTATION-STATUS.md|Archive checks|Windows and external review blocked|
+|47|P0|Implemented, inspected empty remote and initialized locally|Git history|Git status|Reconcile future remote changes|
