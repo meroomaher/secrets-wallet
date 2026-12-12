@@ -1,0 +1,32 @@
+const { contextBridge, ipcRenderer } = require("electron");
+const api = {};
+for (const action of [
+  "list",
+  "unlock",
+  "create",
+  "restore",
+  "lock",
+  "activity",
+  "save",
+  "attach",
+  "trash",
+  "restoreRecord",
+  "purge",
+  "duplicate",
+  "copy",
+  "reveal",
+  "exportFile",
+  "backup",
+  "password",
+  "rotate",
+  "profile",
+  "generate",
+  "copyGenerated",
+  "settings",
+  "ssh",
+]) {
+  api[action] = (args = {}) => ipcRenderer.invoke("vault", action, args);
+}
+api.navigate = (callback) =>
+  ipcRenderer.on("navigate", (_, name) => callback(name));
+contextBridge.exposeInMainWorld("vault", api);

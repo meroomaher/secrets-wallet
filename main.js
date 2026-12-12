@@ -1,0 +1,468 @@
+const {
+  app,
+  BrowserWindow,
+  ipcMain,
+  dialog,
+  clipboard,
+  powerMonitor,
+  session,
+  Tray,
+  Menu,
+  globalShortcut,
+  nativeImage,
+} = require("electron");
+const path = require("path"),
+  fs = require("fs"),
+  { randomUUID, createHash } = require("crypto");
+const v = require("./crypto"),
+  { check } = v,
+  r = require("./records");
+const page = path.join(__dirname, "ui", "index.html"),
+  url = require("url").pathToFileURL(page).href;
+if (process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged) {
+  const dir = path.join(process.env.PORTABLE_EXECUTABLE_DIR, "AurorasData");
+  fs.mkdirSync(dir, { recursive: true });
+  app.setPath("userData", dir);
+}
+const root = app.getPath("userData"),
+  prefs = path.join(root, "preferences.json");
+let win,
+  tray,
+  s,
+  busy = false,
+  epoch = 0,
+  last = 0,
+  clearTimer,
+  digest,
+  exiting = false,
+  generated,
+  settings = { theme: "system", close: "ask", minimize: false, startup: false },
+  conflicts = [];
+const walletPath = (id) => path.join(root, r.uuid(id) + ".aurvault");
+const hash = (x) => createHash("sha256").update(x).digest("hex");
+async function clear() {
+  clearTimeout(clearTimer);
+  const expected = digest;
+  if (!expected) return;
+  try {
+    const current = await clipboard.readText();
+    if (expected === digest && expected === hash(current)) clipboard.clear();
+  } catch {
+  } finally {
+    if (expected === digest) digest = null;
+  }
+}
+async function copy(value) {
+  const token = epoch,
+    seconds = r.policies[s.data.level].clip;
+  clearTimeout(clearTimer);
+  digest = null;
+  await clipboard.writeText(value);
+  digest = hash(value);
+  if (epoch !== token) await clear();
+  else if (seconds) clearTimer = setTimeout(clear, seconds * 1000);
+}
+function lock(refresh = true) {
+  epoch++;
+  s?.key.fill(0);
+  s = null;
+  generated = null;
+  clear();
+  if (refresh && win && !win.isDestroyed())
+    win.webContents.reloadIgnoringCache();
+  menu();
+}
+function list() {
+  return {
+    settings,
+    version: app.getVersion(),
+    conflicts,
+    windows: process.platform === "win32",
+    wallets: fs
+      .readdirSync(root)
+      .filter((x) => /^[a-f0-9-]{36}\.aurvault$/.test(x))
+      .map((x) => x.slice(0, -9)),
+  };
+}
+function persist(next, bytes = v.encode(next)) {
+  const file = walletPath(next.id);
+  if (next.stamp) check(hash(v.read(file)) === next.stamp);
+  else check(!fs.existsSync(file));
+  v.atomic(file, bytes);
+  next.stamp = hash(bytes);
+  if (s && s.key !== next.key) s.key.fill(0);
+  s = next;
+  menu();
+}
+function select() {
+  return dialog.showOpenDialogSync(win, { properties: ["openFile"] })?.[0];
+}
+function output(bytes, plain) {
+  if (
+    plain &&
+    dialog.showMessageBoxSync(win, {
+      type: "warning",
+      message:
+        "This writes unencrypted data outside your wallet. Use a private location.",
+      buttons: ["Cancel", "Save unencrypted"],
+      cancelId: 0,
+    }) !== 1
+  )
+    return false;
+  const target = dialog.showSaveDialogSync(win, {
+    defaultPath: plain ? "export.txt" : "backup.aurvault",
+    properties: ["showOverwriteConfirmation"],
+  });
+  if (!target) return false;
+  check(
+    !path
+      .resolve(target)
+      .toLowerCase()
+      .startsWith(path.resolve(root).toLowerCase() + path.sep),
+  );
+  check(!fs.existsSync(target));
+  v.atomic(target, bytes);
+  return true;
+}
+async function action(op, a) {
+  check(a && Object.getPrototypeOf(a) === Object.prototype);
+  if (op === "lock") {
+    lock();
+    return true;
+  }
+  if (op === "activity") {
+    if (s) last = Date.now();
+    return true;
+  }
+  check(!busy);
+  busy = true;
+  const token = epoch,
+    live = () => check(token === epoch);
+  try {
+    if (op === "list") return list();
+    if (op === "settings") {
+      check(
+        ["system", "light", "dark"].includes(a.theme) &&
+          ["ask", "tray", "exit"].includes(a.close) &&
+          typeof a.minimize === "boolean" &&
+          typeof a.startup === "boolean",
+      );
+      if (a.startup !== settings.startup) {
+        check(
+          process.platform === "win32" && !process.env.PORTABLE_EXECUTABLE_DIR,
+        );
+        app.setLoginItemSettings({ openAtLogin: a.startup, args: ["--tray"] });
+      }
+      settings = {
+        theme: a.theme,
+        close: a.close,
+        minimize: a.minimize,
+        startup: a.startup,
+      };
+      v.atomic(prefs, JSON.stringify(settings));
+      return list();
+    }
+    if (!s) {
+      let next;
+      if (op === "create") {
+        check(r.text(a.name).trim());
+        next = await v.create(
+          { name: a.name, level: r.level(a.level), records: [] },
+          a.password,
+        );
+      } else {
+        check(["unlock", "restore"].includes(op));
+        const file = op === "unlock" ? walletPath(a.id) : select();
+        if (!file) return false;
+        const bytes = v.read(file);
+        next = await v.decode(bytes, a.password);
+        r.validate(next.data);
+        if (op === "unlock") {
+          next.stamp = hash(bytes);
+          next.id = a.id;
+        }
+      }
+      live();
+      last = Date.now();
+      if (!next.id) {
+        next.id = randomUUID();
+        persist(next);
+      } else {
+        s = next;
+        menu();
+      }
+      return r.view(s.data);
+    }
+    const level = s.data.level;
+    const auth = async () => {
+      await v.verify(s, a.password);
+      live();
+    };
+    if (op === "profile") {
+      if (r.level(a.level) < level) await auth();
+      generated = null;
+      await clear();
+      live();
+      persist({ ...s, data: { ...s.data, level: a.level } });
+      return r.view(s.data);
+    }
+    if (op === "password" || op === "rotate") {
+      await auth();
+      if (op === "rotate") {
+        const next = await v.create(s.data, a.password);
+        live();
+        persist({ ...s, ...next });
+      } else {
+        const header = await v.wrap(s.key, a.next);
+        live();
+        persist(
+          { ...s, header },
+          Buffer.concat([header, v.encode(s).subarray(80)]),
+        );
+      }
+      return true;
+    }
+    if (op === "backup") {
+      check(level < 4);
+      if (level >= 2) await auth();
+      const bytes = v.encode(s);
+      return output(bytes, false);
+    }
+    if (op === "generate") {
+      generated = r.generate(a.kind, a.length);
+      return generated;
+    }
+    if (op === "copyGenerated") {
+      check(level < 4 && generated);
+      await copy(generated);
+      return true;
+    }
+    if (["copy", "reveal", "exportFile"].includes(op)) {
+      const f = s.data.records
+        .find((x) => x.id === a.id && !x.trash)
+        ?.fields.find((x) => x.id === a.field);
+      check(f);
+      if (op !== "reveal") check(level < 4);
+      if (level >= 3 || (level === 2 && op === "exportFile")) await auth();
+      if (op === "exportFile")
+        return output(
+          f.file ? Buffer.from(f.value, "base64") : Buffer.from(f.value),
+          true,
+        );
+      if (op === "copy") {
+        const value = f.file
+          ? new TextDecoder("utf-8", { fatal: true }).decode(
+              Buffer.from(f.value, "base64"),
+            )
+          : f.value;
+        check(!value.includes("\0"));
+        await copy(value);
+        return true;
+      }
+      check(!f.file);
+      return f.value;
+    }
+    const d = structuredClone(s.data),
+      entry = d.records.find((x) => x.id === a.id);
+    switch (op) {
+      case "save":
+        r.update(d, a.record);
+        break;
+      case "attach": {
+        check(entry && !entry.trash);
+        const file = select();
+        if (!file) return false;
+        entry.fields.push({
+          id: randomUUID(),
+          key: "File",
+          file: path.basename(file),
+          value: v.read(file, 2097152).toString("base64"),
+        });
+        break;
+      }
+      case "duplicate": {
+        const clone = structuredClone(entry);
+        clone.id = randomUUID();
+        clone.title += " copy";
+        clone.fields.forEach((f) => (f.id = randomUUID()));
+        d.records.unshift(clone);
+        break;
+      }
+      case "trash":
+      case "restoreRecord":
+        entry.trash = op === "trash";
+        break;
+      case "purge":
+        check(entry.trash);
+        d.records.splice(d.records.indexOf(entry), 1);
+        break;
+      case "ssh":
+        await require("./ssh")(d, a);
+        break;
+      default:
+        throw Error();
+    }
+    live();
+    persist({ ...s, data: r.validate(d) });
+    return r.view(d);
+  } finally {
+    busy = false;
+  }
+}
+ipcMain.handle("vault", async (e, op, args) => {
+  try {
+    check(
+      e.sender === win.webContents &&
+        e.senderFrame === win.webContents.mainFrame &&
+        e.senderFrame.url === url,
+    );
+    return { result: await action(op, args) };
+  } catch {
+    return { error: true };
+  }
+});
+function show(name) {
+  win.restore();
+  win.show();
+  win.focus();
+  if (s && name) win.webContents.send("navigate", name);
+}
+const routes = [
+  "Open",
+  "Search",
+  "New secret",
+  "Environment Studio",
+  "SSH keys",
+  "Generators",
+  "Settings",
+];
+function menu() {
+  if (!tray) return;
+  const state = !s
+    ? "Locked"
+    : s.data.level === 0
+      ? "Trusted Workspace"
+      : "Unlocked";
+  tray.setToolTip("Auroras Vault · " + state);
+  tray.setContextMenu(
+    Menu.buildFromTemplate([
+      ...routes.map((label) => ({ label, click: () => show(label) })),
+      { label: "Lock all wallets", click: () => lock() },
+      { label: "Exit application", click: () => app.quit() },
+    ]),
+  );
+}
+if (!app.requestSingleInstanceLock()) app.quit();
+else {
+  app.on("second-instance", () => win && show());
+  app.on("before-quit", (e) => {
+    if (exiting) return;
+    if (digest) {
+      e.preventDefault();
+      const pending = clear();
+      const prior = s;
+      s = null;
+      epoch++;
+      prior?.key.fill(0);
+      pending.finally(() => app.quit());
+      return;
+    }
+    exiting = true;
+    lock(false);
+    globalShortcut.unregisterAll();
+    tray?.destroy();
+    tray = null;
+  });
+  app.whenReady().then(() => {
+    fs.mkdirSync(root, { recursive: true });
+    try {
+      settings = JSON.parse(v.read(prefs, 4096));
+    } catch {}
+    session.defaultSession.setPermissionRequestHandler((_, __, cb) =>
+      cb(false),
+    );
+    session.defaultSession.setPermissionCheckHandler(() => false);
+    session.defaultSession.webRequest.onBeforeRequest((details, cb) =>
+      cb({
+        cancel: ![
+          url,
+          ...["logo.svg", "env.js", "app.js", "style.css"].map(
+            (x) => new URL(x, url).href,
+          ),
+        ].includes(details.url),
+      }),
+    );
+    const icon = nativeImage.createFromPath(
+      path.join(__dirname, "ui", "icon.png"),
+    );
+    win = new BrowserWindow({
+      width: 1160,
+      height: 790,
+      minWidth: 820,
+      minHeight: 620,
+      icon,
+      show: !process.argv.includes("--tray"),
+      webPreferences: {
+        sandbox: true,
+        nodeIntegration: false,
+        contextIsolation: true,
+        devTools: !app.isPackaged,
+        preload: path.join(__dirname, "preload.js"),
+      },
+    });
+    win.removeMenu();
+    win.webContents.setWindowOpenHandler(() => ({ action: "deny" }));
+    win.webContents.on("will-navigate", (e) => e.preventDefault());
+    win.webContents.on("render-process-gone", () => lock());
+    win.webContents.on("did-start-loading", () => {
+      if (s) lock(false);
+    });
+    tray = new Tray(icon.resize({ width: 20, height: 20 }));
+    tray.on("double-click", () => show());
+    menu();
+    win.on("minimize", () => {
+      if (settings.minimize) win.hide();
+    });
+    win.on("close", (e) => {
+      if (exiting) return;
+      e.preventDefault();
+      let mode = settings.close;
+      if (mode === "ask")
+        mode = ["tray", "exit", "cancel"][
+          dialog.showMessageBoxSync(win, {
+            message: "Close Auroras Vault?",
+            buttons: ["Keep running in tray", "Exit completely", "Cancel"],
+            cancelId: 2,
+          })
+        ];
+      if (mode === "tray") win.hide();
+      else if (mode === "exit") app.quit();
+    });
+    for (const event of ["lock-screen", "suspend"])
+      powerMonitor.on(event, () => lock());
+    setInterval(() => {
+      if (s) {
+        const mins = r.policies[s.data.level].idle;
+        if (mins && Date.now() - last >= mins * 60000) lock();
+      }
+    }, 1000);
+    for (const [key, name] of Object.entries({
+      V: "Open",
+      K: "Search",
+      N: "New secret",
+      P: "Generators",
+      E: "Environment Studio",
+      S: "SSH keys",
+      L: "Lock",
+    })) {
+      const shortcut = (key === "L" ? "Ctrl+Shift+" : "Ctrl+Alt+") + key;
+      if (
+        !globalShortcut.register(shortcut, () =>
+          name === "Lock" ? lock() : show(name),
+        )
+      )
+        conflicts.push(shortcut);
+    }
+    win.loadFile(page);
+  });
+}

@@ -1,16 +1,66 @@
-const test=require('node:test'),assert=require('node:assert/strict'),v=require('../crypto'),fs=require('fs')
-const password='fictional testing only'
-test('authenticated encrypted snapshots, independent nonces and password replacement',async()=>{
-const s=await v.create({name:'canary-private'},password),b=v.encode(s)
-assert(!b.includes('canary-private'));assert(!b.equals(v.encode(s)))
-assert.deepEqual((await v.decode(b,password)).data,s.data)
-await assert.rejects(v.decode(b,password+'x'))
-for(const i of [0,10,40,80,100,b.length-1]){const t=Buffer.from(b);t[i]^=1;await assert.rejects(v.decode(t,password))}
-const changed=Buffer.concat([await v.wrap(s.key,password+'2'),b.subarray(80)])
-await assert.rejects(v.decode(changed,password))
-await v.verify(await v.decode(changed,password+'2'),password+'2')
-})
-test('atomic replacement and bounded reads',()=>{
-const dir=fs.mkdtempSync(require('path').join(require('os').tmpdir(),'av-')),p=dir+'/test'
-try{v.atomic(p,'before');assert.throws(()=>v.atomic(p,{}));assert.equal(v.read(p).toString(),'before');v.atomic(p,'after');assert.throws(()=>v.read(p,2));assert.deepEqual(fs.readdirSync(dir),['test'])}finally{fs.rmSync(dir,{recursive:true})}
-})
+const test = require("node:test"),
+  assert = require("node:assert/strict"),
+  v = require("../crypto"),
+  fs = require("fs");
+const password = "fictional testing only";
+test("authenticated encrypted snapshots, independent nonces and password replacement", async () => {
+  const s = await v.create({ name: "canary-private" }, password),
+    b = v.encode(s);
+  assert(!b.includes("canary-private"));
+  assert(!b.equals(v.encode(s)));
+  assert.deepEqual((await v.decode(b, password)).data, s.data);
+  await assert.rejects(v.decode(b, password + "x"));
+  for (const i of [0, 10, 40, 80, 100, b.length - 1]) {
+    const t = Buffer.from(b);
+    t[i] ^= 1;
+    await assert.rejects(v.decode(t, password));
+  }
+  const changed = Buffer.concat([
+    await v.wrap(s.key, password + "2"),
+    b.subarray(80),
+  ]);
+  await assert.rejects(v.decode(changed, password));
+  await v.verify(await v.decode(changed, password + "2"), password + "2");
+});
+test("atomic replacement and bounded reads", () => {
+  const dir = fs.mkdtempSync(
+      require("path").join(require("os").tmpdir(), "av-"),
+    ),
+    p = dir + "/test";
+  try {
+    v.atomic(p, "before");
+    assert.throws(() => v.atomic(p, {}));
+    assert.equal(v.read(p).toString(), "before");
+    v.atomic(p, "after");
+    assert.throws(() => v.read(p, 2));
+    assert.deepEqual(fs.readdirSync(dir), ["test"]);
+  } finally {
+    fs.rmSync(dir, { recursive: true });
+  }
+});
+test("worker matches Node Argon2id", async () => {
+  const c = require("crypto"),
+    s = await v.create({}, password);
+  const key = c.argon2Sync("argon2id", {
+    message: password,
+    nonce: s.header.subarray(4, 20),
+    memory: 65536,
+    passes: 3,
+    parallelism: 1,
+    tagLength: 32,
+  });
+  const decipher = c.createDecipheriv(
+    "aes-256-gcm",
+    key,
+    s.header.subarray(20, 32),
+  );
+  decipher.setAAD(s.header.subarray(0, 20));
+  decipher.setAuthTag(s.header.subarray(-16));
+  assert.deepEqual(
+    Buffer.concat([
+      decipher.update(s.header.subarray(32, -16)),
+      decipher.final(),
+    ]),
+    s.key,
+  );
+});

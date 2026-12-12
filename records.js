@@ -1,43 +1,121 @@
-const {check}=require('./crypto')
-const {randomUUID,randomInt,randomBytes}=require('crypto')
-const policies=[
-{idle:0,clip:0},{idle:60,clip:120},{idle:10,clip:30},{idle:2,clip:15},{idle:1,clip:5}]
-function text(x,max=256){check(typeof x==='string'&&x.length<=max);return x}
-function level(n){check(Number.isInteger(n)&&n>=0&&n<=4);return n}
-function uuid(x){check(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(text(x)));return x}
-function unique(list,max){check(Array.isArray(list)&&list.length<=max&&new Set(list.map(x=>uuid(x.id))).size===list.length)}
-function validate(d){
-text(d.name);level(d.level);unique(d.records,20000)
-for(const r of d.records){
-for(const k of ['title','category','tags','collection','created','updated'])text(r[k])
-check(r.title.trim()&&typeof r.favorite==='boolean'&&typeof r.trash==='boolean')
-text(r.description,4096);unique(r.fields,500)
-for(const f of r.fields){text(f.key);text(f.value,3000000);if(f.file!==undefined){text(f.file);check(Buffer.from(f.value,'base64').toString('base64')===f.value)}}
+const { check } = require("./crypto");
+const { randomUUID, randomInt, randomBytes } = require("crypto");
+const policies = [
+  { idle: 0, clip: 0 },
+  { idle: 60, clip: 120 },
+  { idle: 10, clip: 30 },
+  { idle: 2, clip: 15 },
+  { idle: 1, clip: 5 },
+];
+function text(x, max = 256) {
+  check(typeof x === "string" && x.length <= max);
+  return x;
 }
-return d
+function level(n) {
+  check(Number.isInteger(n) && n >= 0 && n <= 4);
+  return n;
 }
-function view(d){
-return {...d,records:d.records.map(r=>({...r,fields:r.fields.map(({value,...f})=>d.level<2&&!f.file?{...f,value}:f)}))}
+function uuid(x) {
+  check(/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(text(x)));
+  return x;
 }
-function update(d,r){
-const old=d.records.find(x=>x.id===r.id),now=new Date().toISOString()
-check(Array.isArray(r.fields)&&r.fields.length<=500)
-const fields=r.fields.map(f=>{
-const prior=old?.fields.find(x=>x.id===f.id)
-if(f.value===undefined){check(prior);return {...prior,key:f.key}}
-return {id:prior?.id||randomUUID(),key:f.key,value:f.value}
-})
-const entry={id:old?.id||randomUUID(),created:old?.created||now,updated:now,title:r.title,category:r.category,description:r.description,tags:r.tags,collection:r.collection,favorite:r.favorite,trash:false,fields}
-check(!r.id||old)
-if(old)Object.assign(old,entry);else d.records.unshift(entry)
-return entry
+function unique(list, max) {
+  check(
+    Array.isArray(list) &&
+      list.length <= max &&
+      new Set(list.map((x) => uuid(x.id))).size === list.length,
+  );
 }
-function generate(kind,length){
-check(Number.isInteger(length)&&length>=12&&length<=128)
-if(kind==='UUID')return randomUUID()
-if(['hex','base64','base64url'].includes(kind))return randomBytes(length).toString(kind)
-check(kind==='password')
-const chars='abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!?_#$%+-'
-return Array.from({length},()=>chars[randomInt(chars.length)]).join('')
+function validate(d) {
+  text(d.name);
+  level(d.level);
+  unique(d.records, 20000);
+  for (const r of d.records) {
+    for (const k of [
+      "title",
+      "category",
+      "tags",
+      "collection",
+      "created",
+      "updated",
+    ])
+      text(r[k]);
+    check(
+      r.title.trim() &&
+        typeof r.favorite === "boolean" &&
+        typeof r.trash === "boolean",
+    );
+    text(r.description, 4096);
+    unique(r.fields, 500);
+    for (const f of r.fields) {
+      text(f.key);
+      text(f.value, 3000000);
+      if (f.file !== undefined) {
+        text(f.file);
+        check(Buffer.from(f.value, "base64").toString("base64") === f.value);
+      }
+    }
+  }
+  return d;
 }
-module.exports={validate,view,update,policies,level,text,uuid,generate}
+function view(d) {
+  return {
+    ...d,
+    records: d.records.map((r) => ({
+      ...r,
+      fields: r.fields.map(({ value, ...f }) =>
+        d.level < 2 && !f.file ? { ...f, value } : f,
+      ),
+    })),
+  };
+}
+function update(d, r) {
+  const old = d.records.find((x) => x.id === r.id),
+    now = new Date().toISOString();
+  check(Array.isArray(r.fields) && r.fields.length <= 500);
+  const fields = r.fields.map((f) => {
+    const prior = old?.fields.find((x) => x.id === f.id);
+    if (f.value === undefined) {
+      check(prior);
+      return { ...prior, key: f.key };
+    }
+    return { id: prior?.id || randomUUID(), key: f.key, value: f.value };
+  });
+  const entry = {
+    id: old?.id || randomUUID(),
+    created: old?.created || now,
+    updated: now,
+    title: r.title,
+    category: r.category,
+    description: r.description,
+    tags: r.tags,
+    collection: r.collection,
+    favorite: r.favorite,
+    trash: false,
+    fields,
+  };
+  check(!r.id || old);
+  if (old) Object.assign(old, entry);
+  else d.records.unshift(entry);
+  return entry;
+}
+function generate(kind, length) {
+  check(Number.isInteger(length) && length >= 12 && length <= 128);
+  if (kind === "UUID") return randomUUID();
+  if (["hex", "base64", "base64url"].includes(kind))
+    return randomBytes(length).toString(kind);
+  check(kind === "password");
+  const chars =
+    "abcdefghijkmnopqrstuvwxyzABCDEFGHJKLMNPQRSTUVWXYZ23456789!?_#$%+-";
+  return Array.from({ length }, () => chars[randomInt(chars.length)]).join("");
+}
+module.exports = {
+  validate,
+  view,
+  update,
+  policies,
+  level,
+  text,
+  uuid,
+  generate,
+};

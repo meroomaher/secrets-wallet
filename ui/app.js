@@ -1,0 +1,817 @@
+"use strict";
+const main = document.querySelector("main"),
+  statusLine = document.querySelector("footer"),
+  profiles = [
+    "0 · Trusted Workspace",
+    "1 · Relaxed",
+    "2 · Standard",
+    "3 · High Privacy",
+    "4 · Maximum Privacy",
+  ];
+let info,
+  data,
+  page = "Overview",
+  content,
+  query = "",
+  noticeTimer,
+  hideTimer;
+function el(tag, ...children) {
+  const e = document.createElement(tag);
+  e.append(...children);
+  return e;
+}
+function group(cls, ...children) {
+  const e = el("div", ...children);
+  e.className = cls;
+  return e;
+}
+const row = (...c) => group("row", ...c),
+  box = (...c) => group("box", ...c),
+  label = (t, e) => el("label", t, e);
+function notify(msg) {
+  clearTimeout(noticeTimer);
+  statusLine.textContent = msg;
+  noticeTimer = setTimeout(() => (statusLine.textContent = ""), 4000);
+}
+function button(t, fn, primary = false) {
+  const b = el("button", t);
+  if (primary) b.className = "primary";
+  b.onclick = async () => {
+    b.disabled = true;
+    try {
+      await fn();
+    } catch {
+      notify("Unable to complete. Check credentials, input and file limits.");
+    } finally {
+      b.disabled = false;
+    }
+  };
+  return b;
+}
+function input(h = "", value = "", type = "text") {
+  const e = el(type === "area" ? "textarea" : "input");
+  if (type !== "area") e.type = type;
+  e.autocomplete = "off";
+  e.spellcheck = false;
+  e.placeholder = h;
+  e.setAttribute("aria-label", h);
+  e.value = value;
+  return e;
+}
+function select(options, value) {
+  const e = el("select");
+  options.forEach((x) => e.append(el("option", x)));
+  e.value = value;
+  return e;
+}
+async function call(op, args) {
+  const response = await vault[op](args);
+  if (response.error) throw Error();
+  return response.result;
+}
+function promptPassword() {
+  return new Promise((resolve) => {
+    const modal = el("dialog"),
+      p = input("Master password", "", "password");
+    modal.append(
+      el("h3", "Confirm your identity"),
+      p,
+      row(
+        button("Cancel", () => modal.close()),
+        button("Continue", () => modal.close("yes"), true),
+      ),
+    );
+    modal.onclose = () => {
+      const password = p.value;
+      p.value = "";
+      modal.remove();
+      resolve(modal.returnValue === "yes" ? password : "");
+    };
+    document.body.append(modal);
+    modal.showModal();
+  });
+}
+async function authorized(op, args = {}, threshold = 3) {
+  const password = data.level >= threshold ? await promptPassword() : undefined;
+  return call(op, { ...args, password });
+}
+const system = matchMedia("(prefers-color-scheme: light)");
+function theme() {
+  document.documentElement.classList.toggle(
+    "light",
+    info.settings.theme === "light" ||
+      (info.settings.theme === "system" && system.matches),
+  );
+}
+system.onchange = theme;
+function themes() {
+  const e = select(["system", "dark", "light"], info.settings.theme);
+  e.setAttribute("aria-label", "Theme");
+  e.onchange = async () => {
+    info = await call("settings", { ...info.settings, theme: e.value });
+    theme();
+  };
+  return e;
+}
+function welcome(mode = info.wallets.length ? "unlock" : "create") {
+  const create = mode === "create",
+    unlock = mode === "unlock",
+    section = el("section"),
+    p = input("Master password", "", "password"),
+    repeat = input("Confirm password", "", "password"),
+    name = input("Wallet name"),
+    profile = select(profiles, profiles[2]),
+    wallets = select(info.wallets, info.wallets[0]),
+    strength = el("p");
+  p.oninput = () =>
+    (strength.textContent =
+      p.value.length < 12
+        ? "Use at least 12 characters"
+        : p.value.length < 20
+          ? "Consider a longer passphrase"
+          : "Length target met. Use unique, unpredictable words.");
+  const submit = button(
+    create ? "Create wallet" : unlock ? "Unlock" : "Choose encrypted wallet",
+    async () => {
+      if (create && p.value !== repeat.value)
+        return notify("Passwords must match");
+      const result = await call(mode, {
+        password: p.value,
+        name: name.value,
+        level: profile.selectedIndex,
+        id: wallets.value,
+      });
+      if (result) {
+        info = await call("list");
+        data = result;
+        p.value = repeat.value = "";
+        navigate("Overview");
+      }
+    },
+    true,
+  );
+  section.append(
+    row(
+      Object.assign(el("img"), { src: "logo.svg", width: 58, alt: "" }),
+      el("h1", "Auroras Vault"),
+    ),
+    el("p", "Your infrastructure. Your secrets. Your control."),
+    el(
+      "small",
+      create
+        ? "NEW ENCRYPTED WALLET"
+        : unlock
+          ? "UNLOCK WALLET"
+          : "RESTORE AS A NEW WALLET",
+    ),
+  );
+  if (create) section.append(name, profile);
+  if (unlock) section.append(wallets);
+  section.append(p);
+  if (create)
+    section.append(
+      repeat,
+      strength,
+      el(
+        "p",
+        "Use 12+ characters. Keep your password and encrypted backups separately. Lost passwords cannot be recovered.",
+      ),
+    );
+  section.append(submit);
+  const actions = row(themes());
+  for (const [op, t] of Object.entries({
+    unlock: "Unlock existing",
+    create: "New wallet",
+    restore: "Import backup",
+  }))
+    if (op !== mode && (op !== "unlock" || info.wallets.length))
+      actions.append(button(t, () => welcome(op)));
+  section.append(
+    el("hr"),
+    actions,
+    el("small", "AURORAS TECHNOLOGIES  /  " + info.version),
+  );
+  section.onkeydown = (e) => {
+    if (e.key === "Enter" && e.target.tagName === "INPUT") submit.click();
+  };
+  main.replaceChildren(section);
+}
+const templates = {
+  "Generic secret": "Username,Password",
+  "Linux server":
+    "Hostname,IP address,SSH port,Username,Password,SSH private key,SSH public key,Operating system,Environment,Notes",
+  "Windows server": "Hostname,IP address,Username,Password",
+  "SSH connection": "Host,User,Port",
+  Database: "Host,Port,Database,Username,Password",
+  API: "URL,Token",
+  "Cloud account": "Provider,Username,Password",
+  "Git repository": "URL,Token",
+  "Personal access token": "Token",
+  "TLS certificate": "Certificate,Private key",
+  "Software license": "License",
+  "Wi-Fi": "SSID,Password",
+  "Service account": "User,Secret",
+  VPN: "Host,Configuration",
+  "Docker registry": "Registry,Username,Password",
+  Custom: "",
+};
+function navigate(target) {
+  clearTimeout(hideTimer);
+  page = target === "Open" || target === "Search" ? "All secrets" : target;
+  query = "";
+  const nav = el(
+    "aside",
+    row(
+      Object.assign(el("img"), { src: "logo.svg", width: 38, alt: "" }),
+      el("b", "Auroras Vault"),
+    ),
+    el("small", "WORKSPACE"),
+  );
+  for (const item of [
+    "Overview",
+    "All secrets",
+    "Favorites",
+    "Servers",
+    "Trash",
+    "TOOLS",
+    "Environment Studio",
+    "SSH keys",
+    "Generators",
+    "MANAGEMENT",
+    "Security",
+    "Settings",
+  ]) {
+    if (item === item.toUpperCase()) {
+      nav.append(el("small", item));
+      continue;
+    }
+    const b = button(item, () => navigate(item));
+    if (item === page) b.className = "active";
+    nav.append(b);
+  }
+  nav.append(el("small", "LOCAL  ·  v" + info.version));
+  const profile = select(profiles, profiles[data.level]);
+  profile.setAttribute("aria-label", "Privacy");
+  profile.onchange = async () => {
+    const level = profile.selectedIndex;
+    profile.value = profiles[data.level];
+    try {
+      data = await authorized("profile", { level }, level < data.level ? 0 : 5);
+      navigate(page);
+    } catch {
+      notify("Profile unchanged");
+    }
+  };
+  content = el("div");
+  const search = input("Search titles, tags and field names…");
+  search.oninput = () => {
+    query = search.value;
+    records("All secrets");
+  };
+  const heading = row(
+    el("strong", data.name),
+    profile,
+    themes(),
+    button("Lock", () => call("lock")),
+  );
+  const article = el(
+    "article",
+    heading,
+    row(
+      search,
+      button("New secret", () => editor(), true),
+    ),
+    content,
+  );
+  main.replaceChildren(nav, article);
+  if (target === "Search") search.focus();
+  if (page === "New secret") editor();
+  else if (page === "Settings") settings();
+  else if (page === "Generators") generator();
+  else if (page === "Security") security();
+  else if (page === "Overview") overview();
+  else records(page);
+}
+function overview() {
+  const live = data.records.filter((x) => !x.trash);
+  content.replaceChildren(
+    el("small", "WORKSPACE   /   OVERVIEW"),
+    el("h1", "Wallet overview"),
+    el(
+      "p",
+      "Encrypted locally  ·  " +
+        info.wallets.length +
+        " wallets on this device",
+    ),
+  );
+  const cards = row();
+  for (const [name, test] of [
+    ["All secrets", () => true],
+    ["Servers", (x) => /server/i.test(x.category)],
+    ["Favorites", (x) => x.favorite],
+    ["SSH keys", (x) => x.category === "SSH key"],
+    ["Environment Studio", (x) => x.category === "Environment"],
+  ]) {
+    cards.append(
+      box(
+        el("h1", String(live.filter(test).length)),
+        button(name, () => navigate(name)),
+      ),
+    );
+  }
+  content.append(cards, el("h2", "Recently modified"));
+  const recent = live
+    .sort((a, b) => b.updated.localeCompare(a.updated))
+    .slice(0, 6);
+  if (!live.length)
+    content.append(
+      box(
+        el("h3", "Your wallet is empty"),
+        el("p", "Start with a template or create a custom secret."),
+        button("Create first record", () => editor(), true),
+      ),
+    );
+  recent.forEach((x) => content.append(summary(x)));
+}
+function summary(r) {
+  return box(
+    row(
+      button(r.title, () => detail(r)),
+      el("strong", r.category),
+      r.favorite ? "★" : "",
+    ),
+    el("p", [r.collection, r.tags, r.description].filter(Boolean).join(" · ")),
+  );
+}
+function records(scope) {
+  content.replaceChildren(el("h1", scope));
+  if (scope === "Environment Studio")
+    content.append(
+      button("New environment", () => environment(""), true),
+      button("Import .env", () => importEnv()),
+    );
+  if (scope === "SSH keys")
+    content.append(button("Generate or import key", ssh, true));
+  const matches = data.records.filter(
+    (x) =>
+      x.trash === (scope === "Trash") &&
+      (scope !== "Favorites" || x.favorite) &&
+      (scope !== "Servers" || /server/i.test(x.category)) &&
+      (scope !== "Environment Studio" || x.category === "Environment") &&
+      (scope !== "SSH keys" || x.category === "SSH key") &&
+      [
+        x.title,
+        x.description,
+        x.collection,
+        x.category,
+        x.tags,
+        ...x.fields.flatMap((f) => [f.key, f.file]),
+      ]
+        .join(" ")
+        .toLowerCase()
+        .includes(query.toLowerCase()),
+  );
+  if (!matches.length) content.append(el("p", "No matching records."));
+  let offset = 0;
+  function more() {
+    matches
+      .slice(offset, offset + 50)
+      .forEach((x) => content.append(summary(x)));
+    offset += 50;
+    if (offset < matches.length) {
+      const b = button("Load more", () => {
+        b.remove();
+        more();
+      });
+      content.append(b);
+    }
+  }
+  more();
+}
+async function mutate(op, args) {
+  const next = await call(op, args);
+  if (next) {
+    data = next;
+    navigate(page === "New secret" ? "All secrets" : page);
+  }
+}
+function detail(r) {
+  content.replaceChildren(el("h1", r.title), el("p", r.description));
+  const action = (name, op) => button(name, () => mutate(op, { id: r.id }));
+  if (r.trash) {
+    content.append(
+      action("Restore", "restoreRecord"),
+      button("Delete permanently", () => {
+        if (confirm("Permanently delete this record?"))
+          return mutate("purge", { id: r.id });
+      }),
+    );
+    return;
+  }
+  const actions = row(
+    button("Edit", () => editor(r)),
+    action("Duplicate", "duplicate"),
+    action("Attach file", "attach"),
+    action("Move to trash", "trash"),
+  );
+  content.append(actions);
+  if (r.category === "Environment" && r.fields[0])
+    actions.append(
+      button("Edit environment", async () =>
+        environment(
+          await authorized("reveal", { id: r.id, field: r.fields[0].id }),
+          r,
+        ),
+      ),
+    );
+  for (const f of r.fields) {
+    const args = { id: r.id, field: f.id },
+      value = el("pre", f.file || f.value || "••••••••"),
+      tools = row(el("b", f.key));
+    let visible = data.level < 2;
+    if (!f.file && data.level !== 0) {
+      const reveal = button(visible ? "Hide" : "Reveal", async () => {
+        if (!visible) {
+          value.textContent = await authorized("reveal", args);
+          if (data.level >= 2)
+            setTimeout(() => {
+              visible = false;
+              value.textContent = "••••••••";
+              reveal.textContent = "Reveal";
+            }, 15000);
+        } else value.textContent = "••••••••";
+        visible = !visible;
+        reveal.textContent = visible ? "Hide" : "Reveal";
+      });
+      tools.append(reveal);
+    }
+    if (data.level !== 4)
+      tools.append(
+        button("Copy", async () => {
+          await authorized("copy", args);
+          notify("Copied");
+        }),
+        button("Export", () => authorized("exportFile", args, 2)),
+      );
+    content.append(box(tools, value));
+  }
+}
+function editor(record, initial) {
+  const title = input("Title", record?.title),
+    category = input("Category", record?.category || "Generic secret"),
+    desc = input("Description", record?.description),
+    tags = input("Tags", record?.tags),
+    collection = input("Collection", record?.collection),
+    fav = input("Favorite", "", "checkbox");
+  fav.checked = !!record?.favorite;
+  const list = el("div"),
+    fields = (record?.fields || initial || []).map((f) => ({ ...f }));
+  function draw() {
+    list.replaceChildren();
+    fields.forEach((f, i) => {
+      const key = input("Field name", f.key),
+        value = input(
+          f.id ? "Unchanged · type to replace" : "Value",
+          f.value || "",
+          data.level < 2 ? "area" : "password",
+        );
+      key.oninput = () => (f.key = key.value);
+      value.oninput = () => (f.value = value.value);
+      const tools = row(
+        key,
+        button("Remove", () => {
+          fields.splice(i, 1);
+          draw();
+        }),
+      );
+      if (i)
+        tools.append(
+          button("↑", () => {
+            fields.splice(i - 1, 0, ...fields.splice(i, 1));
+            draw();
+          }),
+        );
+      if (!f.file)
+        tools.append(
+          button("Duplicate field", async () => {
+            const v =
+              f.value ??
+              (await authorized("reveal", { id: record.id, field: f.id }));
+            fields.push({ key: f.key, value: v });
+            draw();
+          }),
+        );
+      list.append(box(tools, f.file || value));
+    });
+  }
+  content.replaceChildren(el("h1", record ? "Edit record" : "New secret"));
+  if (!record && !initial) {
+    const t = select(Object.keys(templates), "Generic secret");
+    t.onchange = () => {
+      category.value = t.value;
+      fields.length = 0;
+      for (const key of templates[t.value].split(",").filter(Boolean))
+        fields.push({ key, value: "" });
+      draw();
+    };
+    t.onchange();
+    content.append(label("Template", t));
+  }
+  draw();
+  content.append(
+    row(title, category),
+    desc,
+    row(tags, collection),
+    row("Favorite", fav),
+    list,
+    row(
+      button("Add field", () => {
+        fields.push({ key: "", value: "" });
+        draw();
+      }),
+      button(
+        "Save record",
+        () =>
+          mutate("save", {
+            record: {
+              id: record?.id,
+              title: title.value,
+              category: category.value,
+              description: desc.value,
+              tags: tags.value,
+              collection: collection.value,
+              favorite: fav.checked,
+              fields,
+            },
+          }),
+        true,
+      ),
+      button("Cancel", () => navigate("All secrets")),
+    ),
+  );
+}
+function generator() {
+  const kind = select(
+      ["password", "UUID", "hex", "base64", "base64url"],
+      "password",
+    ),
+    length = input("Length", "32", "number"),
+    out = el("div");
+  content.replaceChildren(
+    el("h1", "Generators"),
+    el("p", "12–128 characters for passwords or bytes for encoded output."),
+    row(
+      kind,
+      length,
+      button(
+        "Generate",
+        async () => {
+          const value = await call("generate", {
+            kind: kind.value,
+            length: Number(length.value),
+          });
+          out.replaceChildren(
+            box(
+              el("pre", value),
+              button("Save as record", () =>
+                editor(null, [{ key: kind.value, value }]),
+              ),
+            ),
+          );
+          if (data.level < 4)
+            out.append(button("Copy", () => call("copyGenerated")));
+          if (data.level >= 2)
+            hideTimer = setTimeout(() => out.replaceChildren(), 15000);
+        },
+        true,
+      ),
+    ),
+    out,
+  );
+}
+function ssh() {
+  const name = input("Key name"),
+    algorithm = select(["ed25519", "rsa3072", "rsa4096"], "ed25519"),
+    pem = input("Paste private key to import instead", "", "area");
+  content.replaceChildren(
+    el("h1", "SSH key pair"),
+    el(
+      "p",
+      "Imported and generated private keys are protected by the wallet. Individual exports have no passphrase.",
+    ),
+    name,
+    algorithm,
+    pem,
+    button(
+      "Save key pair",
+      () =>
+        mutate("ssh", {
+          name: name.value,
+          algorithm: algorithm.value,
+          pem: pem.value,
+        }),
+      true,
+    ),
+  );
+}
+function importEnv() {
+  const file = input("Choose dotenv file", "", "file");
+  file.onchange = async () => {
+    const f = file.files[0];
+    if (f && f.size <= 1000000) environment(await f.text());
+    else notify("Choose a file under 1 MB");
+  };
+  file.click();
+}
+function environment(source, record) {
+  const title = input("Project / profile", record?.title),
+    raw = input("Raw dotenv", source, "area"),
+    visual = el("div"),
+    preview = el("div");
+  function render() {
+    visual.replaceChildren();
+    preview.replaceChildren();
+    try {
+      const doc = parseEnv(raw.value);
+      for (const x of doc.rows.filter((x) => x.key)) {
+        const value = input(x.key, x.value, "area");
+        value.oninput = () => {
+          x.value = value.value;
+          raw.value = serializeEnv(doc);
+          preview.replaceChildren();
+        };
+        visual.append(label(x.key, value));
+      }
+    } catch {
+      visual.append(el("p", "Fix duplicate variables or invalid syntax."));
+    }
+  }
+  raw.oninput = render;
+  render();
+  const save = async (example) => {
+    const doc = parseEnv(raw.value),
+      text = serializeEnv(doc, example);
+    const old = example ? null : record;
+    await mutate("save", {
+      record: {
+        title: title.value + (example ? " .env.example" : ""),
+        category: "Environment",
+        tags: "",
+        description: "",
+        collection: "",
+        favorite: false,
+        ...old,
+        fields: [
+          { id: old?.fields[0].id, key: "dotenv", value: text },
+          ...(old?.fields.slice(1) || []),
+        ],
+      },
+    });
+  };
+  const compare = button("Compare", async () => {
+    const others = data.records.filter(
+      (x) =>
+        x.category === "Environment" &&
+        !x.trash &&
+        x.id !== record?.id &&
+        x.fields.length,
+    );
+    if (!others.length) return notify("Save a second environment first");
+    const picker = select(
+      others.map((x) => x.title),
+      others[0].title,
+    );
+    preview.replaceChildren(
+      picker,
+      button("Show changes", async () => {
+        const other = others[picker.selectedIndex],
+          incoming = await authorized("reveal", {
+            id: other.id,
+            field: other.fields[0].id,
+          });
+        const doc = parseEnv(raw.value);
+        preview.replaceChildren();
+        for (const diff of compareEnv(raw.value, incoming)) {
+          const line = row(diff.status, diff.key);
+          if (diff.status !== "Unchanged")
+            line.append(
+              button("Use incoming", () => {
+                const index = doc.rows.findIndex((x) => x.key === diff.key);
+                if (diff.status === "Removed") doc.rows.splice(index, 1);
+                else if (index >= 0) doc.rows[index].value = diff.value;
+                else
+                  doc.rows.push({
+                    key: diff.key,
+                    prefix: "\n" + diff.key + "=",
+                    value: diff.value,
+                    suffix: "\n",
+                  });
+                raw.value = serializeEnv(doc);
+                render();
+              }),
+            );
+          preview.append(line);
+        }
+      }),
+    );
+  });
+  content.replaceChildren(
+    el("h1", "Environment Studio"),
+    el("p", "Editor shows plaintext. Review comments before sharing examples."),
+    title,
+    raw,
+    row(
+      button("Save environment", () => save(false), true),
+      compare,
+      button("Preview example", () =>
+        preview.replaceChildren(
+          el("pre", serializeEnv(parseEnv(raw.value), true)),
+          button("Save example", () => save(true)),
+        ),
+      ),
+    ),
+    preview,
+    visual,
+  );
+  if (data.level >= 2)
+    hideTimer = setTimeout(() => navigate("Environment Studio"), 60000);
+}
+function security() {
+  const next = input("New password", "", "password"),
+    repeat = input("Confirm new password", "", "password");
+  content.replaceChildren(
+    el("h1", "Security"),
+    el("strong", profiles[data.level]),
+    el("p", "Master password · Argon2id · AES-256-GCM"),
+    el(
+      "p",
+      "Old backups keep their original passwords. Restore from the locked screen.",
+    ),
+    next,
+    repeat,
+    button("Change password", async () => {
+      if (next.value !== repeat.value) return notify("Passwords must match");
+      await authorized("password", { next: next.value }, 0);
+      security();
+      notify("Password updated");
+    }),
+    button("Rotate encryption key", async () => {
+      await authorized("rotate", {}, 0);
+      notify("Key rotated");
+    }),
+  );
+  if (data.level < 4)
+    content.append(
+      button("Encrypted backup", async () => {
+        if (await authorized("backup", {}, 2)) notify("Backup saved");
+      }),
+    );
+}
+function settings() {
+  const close = select(["ask", "exit", "tray"], info.settings.close),
+    min = input("Minimize to tray", "", "checkbox"),
+    start = input("Start locked in tray with Windows", "", "checkbox");
+  min.checked = info.settings.minimize;
+  start.checked = info.settings.startup;
+  content.replaceChildren(
+    el("h1", "Settings"),
+    label("When closing", close),
+    row("Minimize to tray", min),
+  );
+  if (info.windows) content.append(row("Launch at Windows sign-in", start));
+  content.append(
+    button(
+      "Save settings",
+      async () => {
+        info = await call("settings", {
+          ...info.settings,
+          close: close.value,
+          minimize: min.checked,
+          startup: start.checked,
+        });
+        notify("Saved");
+      },
+      true,
+    ),
+    el("p", "Shortcut conflicts · " + (info.conflicts.join(", ") || "None")),
+    el("p", "Auroras Technologies · auroras.ae · " + info.version),
+  );
+}
+let activity = 0;
+for (const event of ["keydown", "pointerdown"])
+  document.addEventListener(event, () => {
+    if (data && Date.now() - activity > 5000) {
+      activity = Date.now();
+      call("activity");
+    }
+  });
+vault.navigate((name) => {
+  if (data) navigate(name);
+});
+call("list")
+  .then((result) => {
+    info = result;
+    theme();
+    welcome();
+  })
+  .catch(() => notify("Could not read wallets"));
