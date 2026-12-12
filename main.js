@@ -64,6 +64,7 @@ async function copy(value) {
   else if (seconds) clearTimer = setTimeout(clear, seconds * 1000);
 }
 function lock(refresh = true) {
+  finishQuick(false);
   epoch++;
   s?.key.fill(0);
   s = null;
@@ -140,12 +141,17 @@ async function action(op, a) {
     if (s) last = Date.now();
     return true;
   }
+  if (op === "list") return list();
+  if (op === "finishQuick") {
+    check(typeof a.hide === "boolean");
+    finishQuick(a.hide);
+    return true;
+  }
   check(!busy);
   busy = true;
   const token = epoch,
     live = () => check(token === epoch);
   try {
-    if (op === "list") return list();
     if (op === "settings") {
       check(s || a.startup === settings.startup);
       check(
@@ -371,7 +377,33 @@ ipcMain.handle("vault", async (e, op, args) => {
     return { error: true };
   }
 });
+let quick;
+function finishQuick(hide) {
+  if (!quick) return;
+  const previous = quick;
+  quick = null;
+  win.setAlwaysOnTop(false);
+  win.setBounds(previous.bounds);
+  win.setMinimumSize(820, 620);
+  if (previous.maximized) win.maximize();
+  if (hide && !previous.visible) win.hide();
+}
 function show(name) {
+  if (name === "Search" && s) {
+    if (!quick) {
+      quick = {
+        bounds: win.getNormalBounds(),
+        maximized: win.isMaximized(),
+        visible: win.isVisible() && !win.isMinimized(),
+      };
+      win.unmaximize();
+      win.setMinimumSize(490, 340);
+      win.setSize(640, 490);
+      win.center();
+      win.setAlwaysOnTop(true);
+    }
+  } else finishQuick(false);
+
   win.restore();
   win.show();
   win.focus();
@@ -393,10 +425,37 @@ function menu() {
     : s.data.level === 0
       ? "Trusted Workspace"
       : "Unlocked";
+  tray.setImage(
+    nativeImage
+      .createFromPath(
+        path.join(
+          __dirname,
+          "ui",
+          (!s ? "locked" : s.data.level === 0 ? "trusted" : "open") + ".png",
+        ),
+      )
+      .resize({ width: 20, height: 20 }),
+  );
   tray.setToolTip("Auroras Vault · " + state);
   tray.setContextMenu(
     Menu.buildFromTemplate([
       ...routes.map((label) => ({ label, click: () => show(label) })),
+      {
+        label: "Privacy profile",
+        enabled: !!s,
+        submenu: [
+          "Trusted Workspace",
+          "Relaxed",
+          "Standard",
+          "High Privacy",
+          "Maximum Privacy",
+        ].map((label, i) => ({
+          label,
+          type: "radio",
+          checked: s?.data.level === i,
+          click: () => show("privacy" + i),
+        })),
+      },
       { label: "Lock all wallets", click: () => lock() },
       { label: "Exit application", click: () => app.quit() },
     ]),
@@ -473,18 +532,27 @@ else {
     win.on("minimize", () => {
       if (settings.minimize) win.hide();
     });
-    win.on("close", (e) => {
+    win.on("close", async (e) => {
       if (exiting) return;
       e.preventDefault();
+      if (quick) {
+        win.webContents.send("navigate", "dismiss");
+        return;
+      }
       let mode = settings.close;
-      if (mode === "ask")
-        mode = ["tray", "exit", "cancel"][
-          dialog.showMessageBoxSync(win, {
-            message: "Close Auroras Vault?",
-            buttons: ["Keep running in tray", "Exit completely", "Cancel"],
-            cancelId: 2,
-          })
-        ];
+      if (mode === "ask") {
+        const result = await dialog.showMessageBox(win, {
+          checkboxLabel: "Remember my choice",
+          message: "Close Auroras Vault?",
+          buttons: ["Keep running in tray", "Exit completely", "Cancel"],
+          cancelId: 2,
+        });
+        mode = ["tray", "exit", "cancel"][result.response];
+        if (result.checkboxChecked && mode !== "cancel") {
+          settings.close = mode;
+          v.atomic(prefs, JSON.stringify(settings));
+        }
+      }
       if (mode === "tray") win.hide();
       else if (mode === "exit") app.quit();
     });

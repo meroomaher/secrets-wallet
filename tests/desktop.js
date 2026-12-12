@@ -85,6 +85,12 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w.screenshot({ path: "light.png" });
     await click("Settings");
     await click("Save settings");
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].webContents.send("navigate", "Search"),
+    );
+    await fill("Quick search", "Atlas staging");
+    await w.keyboard.press("Enter");
+    await w.getByText("synthetic", { exact: true }).waitFor();
     await click("Lock");
     await click("Import backup");
     await fill("Master password", pass);

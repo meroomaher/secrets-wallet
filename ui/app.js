@@ -911,7 +911,22 @@ for (const event of ["keydown", "pointerdown"])
     }
   });
 vault.navigate((name) => {
-  if (data) navigate(name);
+  if (!data) return;
+  if (name === "Search") {
+    quickSearch();
+    return;
+  }
+  if (name === "dismiss") {
+    dismissQuick();
+    return;
+  }
+  main.classList.remove("quick");
+  if (name.startsWith("privacy")) {
+    navigate("Overview");
+    const selector = document.querySelector('[aria-label="Privacy"]');
+    selector.selectedIndex = Number(name.slice(-1));
+    selector.onchange();
+  } else navigate(name);
 });
 call("list")
   .then((result) => {
@@ -1047,3 +1062,100 @@ function configuration(hosts) {
     visual,
   );
 }
+
+async function dismissQuick() {
+  await call("finishQuick", { hide: true });
+  main.classList.remove("quick");
+  navigate("Overview");
+}
+function quickSearch() {
+  main.classList.add("quick");
+  const search = input("Quick search"),
+    results = el("div");
+  main.replaceChildren(
+    el(
+      "article",
+      row(
+        el("strong", profiles[data.level]),
+        button("Close", dismissQuick),
+        button("Lock", () => call("lock")),
+      ),
+      search,
+      results,
+    ),
+  );
+  let index = 0,
+    hits = [];
+  function refresh() {
+    hits = data.records
+      .filter(
+        (r) =>
+          !r.trash &&
+          [
+            r.title,
+            r.category,
+            r.tags,
+            r.description,
+            ...r.fields.map((f) => f.key),
+          ]
+            .join(" ")
+            .toLowerCase()
+            .includes(search.value.toLowerCase()),
+      )
+      .sort(
+        (a, b) =>
+          Number(b.favorite) - Number(a.favorite) ||
+          b.updated.localeCompare(a.updated),
+      )
+      .slice(0, 20);
+    index = Math.max(0, Math.min(index, hits.length - 1));
+    results.replaceChildren();
+    for (const [i, r] of hits.entries()) {
+      const open = button(
+        (r.favorite ? "★ " : "") + r.title,
+        async () => {
+          await call("finishQuick", { hide: false });
+          main.classList.remove("quick");
+          navigate("All secrets");
+          detail(r);
+        },
+        i === index,
+      );
+      const actions = row(open);
+      if (i === index && data.level < 4)
+        for (const f of r.fields.filter((f) => !f.file).slice(0, 8)) {
+          actions.append(
+            button("Copy " + f.key, async () => {
+              await authorized("copy", { id: r.id, field: f.id });
+              notify("Copied");
+            }),
+          );
+        }
+      results.append(actions);
+    }
+    if (!hits.length) results.append(el("p", "No matching records."));
+    results.children[index]?.scrollIntoView({ block: "nearest" });
+  }
+  search.oninput = () => {
+    index = 0;
+    refresh();
+  };
+  search.onkeydown = (e) => {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      index += e.key === "ArrowDown" ? 1 : -1;
+      refresh();
+    }
+    if (e.key === "Enter") results.children[index]?.firstChild.click();
+  };
+  refresh();
+  search.focus();
+}
+document.addEventListener("keydown", (e) => {
+  if (
+    e.key === "Escape" &&
+    main.classList.contains("quick") &&
+    !document.querySelector("dialog")
+  )
+    dismissQuick();
+});
