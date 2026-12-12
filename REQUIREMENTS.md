@@ -20,7 +20,7 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |15.1|P2|Partial, password and change|crypto, main|C E|Length-only feedback, no recovery factors|
 |15.2|P2|Absent, PIN|—|—|Require device protection and retry policy|
 |15.3|P2|Absent, Windows account and Hello|—|—|Native design and validation|
-|15.4|P2|Absent, asymmetric unlock|—|—|Review recipient format|
+|15.4|P2|Partial, RSA-OAEP private unlock and rewrap|asymmetric, crypto, storage|C E|Verify RSA-4096, native ACLs and independent review|
 |15.5|P2|Partial, AVK1|factors, main|C E|Native picker and key-file-only recovery|
 |15.6|P2|Partial, password plus key file|factors|C E|No device combinations|
 |16|P4|Partial, five policies|records, main, ui/app|R E levels 0 and 2|Other levels, timers and temporary mode|

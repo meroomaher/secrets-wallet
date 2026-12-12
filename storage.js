@@ -2,7 +2,7 @@ const fs = require("node:fs");
 const path = require("node:path");
 const { DatabaseSync } = require("node:sqlite");
 const { createHash } = require("node:crypto");
-const { check, read, atomic, encode } = require("./crypto");
+const { check, read, atomic, encode, replaceHeader } = require("./crypto");
 const { uuid } = require("./records");
 const history = require("./history");
 
@@ -35,7 +35,7 @@ function save(root, next, retention, rewrap = false) {
       check(fs.lstatSync(file).isFile());
       const previous = read(file);
       check(stamp(previous) === next.stamp);
-      if (rewrap) bytes = Buffer.concat([next.header, previous.subarray(80)]);
+      if (rewrap) bytes = replaceHeader(previous, next.header);
       if (retention) history.snapshot(root, next.id, previous, retention);
     } else check(!rewrap && !fs.existsSync(file));
     atomic(file, bytes);

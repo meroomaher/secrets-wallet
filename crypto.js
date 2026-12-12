@@ -1,3 +1,5 @@
+const rsa = require("./asymmetric");
+const { KeyObject } = require("node:crypto");
 const {
   randomBytes,
   createCipheriv,
@@ -39,7 +41,17 @@ function open(key, data, aad) {
   c.setAuthTag(data.subarray(-16));
   return Buffer.concat([c.update(data.subarray(12, -16)), c.final()]);
 }
+function headerSize(bytes) {
+  return bytes.subarray(0, 4).equals(magic) ? 80 : rsa.size(bytes);
+}
+function replaceHeader(previous, header) {
+  const payload = previous.subarray(headerSize(previous));
+  check(payload.length > 28 && payload.length + header.length <= limit);
+  return Buffer.concat([header, payload]);
+}
 async function wrap(key, password) {
+  if (password instanceof KeyObject) return rsa.wrap(key, password);
+
   const salt = randomBytes(16),
     k = await derive(password, salt),
     prefix = Buffer.concat([magic, salt]);
@@ -50,6 +62,7 @@ async function wrap(key, password) {
   }
 }
 async function unwrap(header, password) {
+  if (password instanceof KeyObject) return rsa.unwrap(header, password);
   check(header.length === 80 && header.subarray(0, 4).equals(magic));
   const k = await derive(password, header.subarray(4, 20));
   try {
@@ -68,12 +81,17 @@ async function verify(session, password) {
 }
 async function create(data, password) {
   const key = randomBytes(32);
-  return { key, header: await wrap(key, password), data };
+  try {
+    return { key, header: await wrap(key, password), data };
+  } catch (error) {
+    key.fill(0);
+    throw error;
+  }
 }
 function encode({ key, header, data }) {
   const plain = Buffer.from(JSON.stringify(data));
   try {
-    check(plain.length <= limit - 108);
+    check(plain.length <= limit - header.length - 28);
     return Buffer.concat([header, seal(key, plain, magic)]);
   } finally {
     plain.fill(0);
@@ -81,11 +99,13 @@ function encode({ key, header, data }) {
 }
 async function decode(bytes, password) {
   check(bytes.length > 108 && bytes.length <= limit);
-  const header = Buffer.from(bytes.subarray(0, 80)),
+  const end = headerSize(bytes);
+  check(bytes.length > end + 28);
+  const header = Buffer.from(bytes.subarray(0, end)),
     key = await unwrap(header, password);
   let plain;
   try {
-    plain = open(key, bytes.subarray(80), magic);
+    plain = open(key, bytes.subarray(end), magic);
     return { key, header, data: JSON.parse(plain.toString()) };
   } catch (e) {
     key.fill(0);
@@ -121,4 +141,14 @@ function atomic(path, bytes) {
     fs.rmSync(temp, { force: true });
   }
 }
-module.exports = { check, create, encode, decode, wrap, verify, read, atomic };
+module.exports = {
+  replaceHeader,
+  check,
+  create,
+  encode,
+  decode,
+  wrap,
+  verify,
+  read,
+  atomic,
+};

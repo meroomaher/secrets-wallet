@@ -148,6 +148,31 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     assert(await w.locator("aside").isHidden());
     await click("Toggle navigation");
     assert(await w.locator("aside").isVisible());
+    await app.evaluate(
+      ({ dialog }, [keyFile, pem]) => {
+        dialog.showSaveDialogSync = () => pem;
+        dialog.showOpenDialogSync = (_, options) => [
+          options.title?.includes("RSA") ? pem : keyFile,
+        ];
+      },
+      [path.join(files, "fixture.key"), path.join(files, "private.pem")],
+    );
+    await click("Security");
+    await w.getByLabel("Authentication method").selectOption({ index: 3 });
+    await click("Generate RSA private key");
+    await w.getByText(/Saved. Select this file/).waitFor({ timeout: 15000 });
+    await click("Change authentication");
+    await fill("Master password", pass);
+    await click("Continue");
+    await w.getByText("Authentication updated").waitFor();
+    await click("Lock");
+    await w.getByLabel("Authentication method").selectOption({ index: 3 });
+    await w
+      .locator("select")
+      .filter({ hasText: added.slice(0, -9) })
+      .selectOption(added.slice(0, -9));
+    await click("Unlock");
+    await w.getByText("Orion staging").waitFor();
     console.log("desktop passed");
   } finally {
     await app.close();

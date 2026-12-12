@@ -82,3 +82,27 @@ test("dedicated and combined factors require correct material", async () => {
   file[5] ^= 1;
   assert.throws(() => f.combine(1, "", file));
 });
+test("RSA private unlock, rejection and bidirectional rewrap preserve payload", async () => {
+  const rsa = require("../asymmetric"),
+    { generateKeyPairSync } = require("crypto");
+  const pem = await rsa.generate(),
+    key = rsa.parse(pem);
+  const original = await v.create({ name: "synthetic" }, password);
+  const bytes = v.encode(original),
+    header = await v.wrap(original.key, key),
+    converted = v.replaceHeader(bytes, header);
+  assert.deepEqual((await v.decode(converted, key)).data, original.data);
+  assert.deepEqual(v.replaceHeader(converted, original.header), bytes);
+  await assert.rejects(v.decode(converted, password));
+  await assert.rejects(v.decode(converted, rsa.parse(await rsa.generate())));
+  for (const offset of [0, 5, 8, converted.length - 1]) {
+    const broken = Buffer.from(converted);
+    broken[offset] ^= 1;
+    await assert.rejects(v.decode(broken, key));
+  }
+  const signing = generateKeyPairSync("ed25519").privateKey;
+  assert.throws(() =>
+    rsa.parse(signing.export({ type: "pkcs8", format: "pem" })),
+  );
+  await assert.rejects(v.create({}, signing));
+});

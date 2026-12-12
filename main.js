@@ -96,18 +96,24 @@ function persist(next, rewrap = false) {
 function select() {
   return dialog.showOpenDialogSync(win, { properties: ["openFile"] })?.[0];
 }
-const factors = require("./factors");
+const factors = require("./factors"),
+  rsa = require("./asymmetric");
 function credential(mode, password) {
   if (mode === undefined || mode === 0) return password;
-  check(mode === 1 || mode === 2);
+  check([1, 2, 3].includes(mode));
   const file = dialog.showOpenDialogSync(win, {
-    title: "Select dedicated Auroras key file",
+    title:
+      mode === 3
+        ? "Select wallet RSA private key (PKCS#8)"
+        : "Select dedicated Auroras key file",
     properties: ["openFile"],
   })?.[0];
   check(file);
-  const bytes = v.read(file, 44);
+  const bytes = v.read(file, mode === 3 ? 16384 : 44);
   try {
-    return factors.combine(mode, password, bytes);
+    return mode === 3
+      ? rsa.parse(bytes)
+      : factors.combine(mode, password, bytes);
   } finally {
     bytes.fill(0);
   }
@@ -125,11 +131,14 @@ function output(bytes, plain, keyFile = false) {
   )
     return false;
   const target = dialog.showSaveDialogSync(win, {
-    defaultPath: keyFile
-      ? "Auroras.key"
-      : plain
-        ? "export.txt"
-        : "backup.aurvault",
+    defaultPath:
+      keyFile === "rsa"
+        ? "Auroras-private.pem"
+        : keyFile
+          ? "Auroras.key"
+          : plain
+            ? "export.txt"
+            : "backup.aurvault",
     properties: ["showOverwriteConfirmation"],
   });
   if (!target) return false;
@@ -140,7 +149,9 @@ function output(bytes, plain, keyFile = false) {
       .startsWith(path.resolve(root).toLowerCase() + path.sep),
   );
   check(!fs.existsSync(target));
-  v.atomic(target, bytes);
+  if (plain)
+    fs.writeFileSync(target, bytes, { flag: "wx", mode: 0o600, flush: true });
+  else v.atomic(target, bytes);
   return true;
 }
 async function action(op, a) {
@@ -186,6 +197,15 @@ async function action(op, a) {
       };
       v.atomic(prefs, JSON.stringify(settings));
       return list();
+    }
+    if (op === "newPrivateKey") {
+      const bytes = await rsa.generate();
+      try {
+        live();
+        return output(bytes, true, "rsa");
+      } finally {
+        bytes.fill(0);
+      }
     }
     if (op === "newKeyFile") {
       const bytes = factors.generate();

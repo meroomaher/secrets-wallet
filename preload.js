@@ -3,6 +3,7 @@ const api = {};
 for (const action of [
   "list",
   "newKeyFile",
+  "newPrivateKey",
   "finishQuick",
   "unlock",
   "create",

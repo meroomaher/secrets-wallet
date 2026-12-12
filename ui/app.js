@@ -70,16 +70,25 @@ async function call(op, args) {
   return response.result;
 }
 let activeMethod = 0;
-const methods = ["Master password", "Key file only", "Password + key file"];
+const methods = [
+  "Master password",
+  "Key file only",
+  "Password + key file",
+  "RSA private key",
+];
 function factorsPicker(p, repeat) {
   const method = select(methods, methods[0]);
   method.setAttribute("aria-label", "Authentication method");
   method.onchange = () => {
-    p.disabled = repeat.disabled = method.selectedIndex === 1;
+    p.disabled = repeat.disabled = [1, 3].includes(method.selectedIndex);
+    generate.textContent =
+      method.selectedIndex === 3
+        ? "Generate RSA private key"
+        : "Generate key file";
     if (p.disabled) p.value = repeat.value = "";
   };
   const generate = button("Generate key file", async () => {
-    if (await call("newKeyFile"))
+    if (await call(method.selectedIndex === 3 ? "newPrivateKey" : "newKeyFile"))
       notify("Saved. Select this file when prompted.");
   });
   return { method, generate };
@@ -96,7 +105,7 @@ function promptPassword() {
         button("Continue", () => modal.close("yes"), true),
       ),
     );
-    p.disabled = activeMethod === 1;
+    p.disabled = [1, 3].includes(activeMethod);
     modal.onclose = () => {
       const password = p.value;
       p.value = "";
@@ -235,7 +244,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
           generate,
           el(
             "p",
-            "Use a unique passphrase of at least 12 characters. Save any key file separately. Combined mode requires both factors.",
+            "Use a unique passphrase of at least 12 characters. Store key files separately. RSA requires a dedicated unencrypted PKCS#8 private key. Combined mode requires both factors.",
           ),
         ],
       ],
@@ -282,7 +291,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
             return notify("Enter a name of 1 to 256 characters.");
           if (
             index === 1 &&
-            method.selectedIndex !== 1 &&
+            ![1, 3].includes(method.selectedIndex) &&
             (p.value.length < 12 ||
               p.value.length > 1024 ||
               p.value !== repeat.value)
@@ -982,7 +991,12 @@ function security() {
   content.replaceChildren(
     el("h1", "Security"),
     el("strong", profiles[data.level]),
-    el("p", methods[activeMethod] + " · Argon2id · AES-256-GCM"),
+    el(
+      "p",
+      methods[activeMethod] +
+        (activeMethod === 3 ? " · OAEP-SHA256" : " · Argon2id") +
+        " · AES-256-GCM",
+    ),
     el(
       "p",
       "Old backups keep their original passwords. Restore from the locked screen.",
