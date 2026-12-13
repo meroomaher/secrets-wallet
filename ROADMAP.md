@@ -19,3 +19,6 @@ P1 and P3 now support Wallets navigation, switching and duplication. Next addres
 
 ## Workspace navigation checkpoint
 Recently Used, Import and Export, Help and About and dashboard shortcuts are now wired to local workflows. Keep P1 open for high-DPI and screen-reader checks, installer artwork and onboarding recovery review. P2 device verification, P3 lifecycle and P9 selective import are still outstanding.
+
+## Startup and accessibility checkpoint
+Theme-specific marks, dynamic startup version, workspace keyboard access and storage retry are in place. P1 still needs native DPI, Narrator and installer branding validation. Carry P2 authentication review and P3 lifecycle work forward.

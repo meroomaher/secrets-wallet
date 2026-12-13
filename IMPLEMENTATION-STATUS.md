@@ -2,7 +2,7 @@
 **Development build for fictional fixtures only. Final acceptance is open.** Auroras Technologies · auroras.ae
 
 ## Delivery state
-The original 22 commits were pushed to feature/offline-vault. The current review branch is feature/workspace-navigation, based on merged PR #5. P1–P12 have open acceptance gates. No merge or production release is authorized.
+The original 22 commits were pushed to feature/offline-vault. The startup accessibility branch builds on feature/workspace-navigation (PR #6). P1–P12 have open acceptance gates. No merge or production release is authorized.
 
 ## Implemented and exercised
 Linux Electron with a sandbox-configured renderer, typed checks on selected JavaScript modules, a bounded authenticated snapshot store and a worker for password derivation. The packaged Playwright run exercised setup, password and combined-factor create and unlock, records, masking and reveal, clipboard readback, search, environment creation, Ed25519 generation, theme selection, preferences, Trusted Workspace, Quick Access routing and keyboard selection, encrypted backup and restore as a separate wallet, and locked IPC denial. Navigation for Quick Access was injected, and file dialogs were replaced with temporary test paths. Playwright launches Electron with test flags including no-sandbox in this environment. This does not verify OS sandbox enforcement.
@@ -79,3 +79,6 @@ Manual Windows device and authentication checks are pending. This increment does
 The merged base e67891c matched the wallet management checkout. The 33 core tests passed before and after the changes. The first desktop run exposed an incorrect return to Help after saving a record. The second run expected an overview record while still on the transfer page. Routing new records through the creation screen and explicitly returning to Overview in the privacy test fixed these failures. The packaged Linux desktop workflow then passed, including alternate-password encrypted export and verification, session activity clearing and Maximum Privacy controls.
 
 P1 remains partial. Recent activity is deliberately scoped to a single unlock. The transfer page reuses full-wallet operations. JSON import, selective merging, release licensing, native accessibility review and P2 device protection remain open. Continue from ROADMAP.md and REQUIREMENTS.md.
+
+## Startup and keyboard access
+Commit 31ba017 passed Linux and Windows push CI in run 49116627515. The subsequent startup increment passed 33 core tests, lint, selected module type checks and the packaged Linux desktop test. The fixture retried while the directory was absent, restored the same directory, retried again and returned to the locked wallet picker. Physical drive removal, Windows Narrator and high-DPI testing remain manual. See light.png for the refreshed light theme fixture.

@@ -340,3 +340,21 @@ footer:not(:empty) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
+.skip {
+  position: fixed;
+  z-index: 3;
+  top: 8px;
+  left: 12px;
+  transform: translateY(-150%);
+}
+.skip:focus {
+  transform: none;
+}
+button:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible,
+summary:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}

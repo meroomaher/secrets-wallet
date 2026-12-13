@@ -20,3 +20,7 @@ Encrypted profile revisions, project filtering, variable name search, structural
 - Added session-only recent records and Quick Access ordering.
 - Added offline help, shortcut status and a dedicated full-wallet import and export page.
 - Added dashboard shortcuts and project counts.
+
+## Unreleased — startup and accessibility
+- Added a light theme logo, keyboard search shortcut and current page semantics.
+- Added storage retry while locked and derived the splash version from Electron.

@@ -24,3 +24,6 @@ tests/wallets.test.js checks new key material, unchanged source records, preserv
 
 ## Workspace navigation
 The desktop test selects the server template, creates a record through Help, checks session recents and clearing, decrypts an exported copy with alternate protection and verifies that Maximum Privacy hides exports. Repeat with keyboard navigation at minimum window size and Windows high DPI. Check conflict labels against shortcuts held by other software. Exercise native file picker cancellation and verify that only a confirmed plaintext export creates a file.
+
+## Startup and accessibility
+The desktop suite checks the public version against Electron, both SVG loads, navigation landmark, current route, Ctrl+K focus and repeated storage checks after simulated removal and reconnection. On Windows check the splash at 150% and 200% display scaling, keyboard traversal, focus outlines, reduced motion, Narrator announcements and physical media reconnection. Do not infer full accessibility from DOM assertions.

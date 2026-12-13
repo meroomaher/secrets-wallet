@@ -738,9 +738,14 @@ else {
       cb({
         cancel: ![
           url,
-          ...["logo.svg", "env.js", "config.js", "app.js", "style.css"].map(
-            (x) => new URL(x, url).href,
-          ),
+          ...[
+            "logo.svg",
+            "logo-light.svg",
+            "env.js",
+            "config.js",
+            "app.js",
+            "style.css",
+          ].map((x) => new URL(x, url).href),
         ].includes(details.url),
       }),
     );
@@ -759,6 +764,7 @@ else {
         nodeIntegration: false,
         contextIsolation: true,
         devTools: !app.isPackaged,
+        additionalArguments: ["--auroras-version=" + app.getVersion()],
         preload: path.join(__dirname, "preload.js"),
       },
     });

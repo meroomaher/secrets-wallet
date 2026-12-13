@@ -27,6 +27,10 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     const fill = (name, value) =>
       w.getByPlaceholder(name, { exact: true }).first().fill(value);
     const pass = "fictional disposable fixture";
+    assert.equal(
+      await w.evaluate(() => window.vault.version),
+      await app.evaluate(({ app }) => app.getVersion()),
+    );
     await fill("Wallet name", "Northern Lab");
     await click("Continue");
     await fill("Master password", pass);
@@ -40,6 +44,20 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       .getByText("Keep 3 · 0 local versions")
       .waitFor();
     await click("Overview");
+    await w
+      .getByRole("navigation", { name: "Workspace" })
+      .getByRole("button", { name: "Overview", exact: true })
+      .waitFor();
+    assert.equal(
+      await w.locator('[aria-current="page"]').innerText(),
+      "Overview",
+    );
+    await w.keyboard.press("Control+k");
+    assert(
+      await w
+        .getByPlaceholder("Search titles, tags and field names…")
+        .evaluate((e) => e === document.activeElement),
+    );
     await click("New server");
     assert.equal(
       await w.getByLabel("Template", { exact: true }).inputValue(),
@@ -138,6 +156,11 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w.getByText("Lab machine").waitFor();
     await click("Overview");
     await w.getByLabel("Theme").selectOption("dark");
+    await w.waitForFunction(
+      () =>
+        document.querySelector('aside img[src="logo.svg"]')?.naturalWidth > 0 &&
+        !document.documentElement.classList.contains("light"),
+    );
     await w.getByText("Expired or due within 30 days").waitFor();
     await w.getByText("Copied", { exact: true }).waitFor({ state: "hidden" });
     await w
@@ -230,6 +253,11 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Atlas staging");
     await w.getByText("synthetic", { exact: true }).waitFor();
     await w.getByLabel("Theme").selectOption("light");
+    await w.waitForFunction(
+      () =>
+        document.querySelector('aside img[src="logo-light.svg"]')
+          ?.naturalWidth > 0,
+    );
     await click("Overview");
     await w.screenshot({ path: "light.png" });
     await click("Settings");
@@ -499,6 +527,12 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await travel.waitFor();
     fs.renameSync(media, media + "-removed");
     await w.getByText(/Storage unavailable/).waitFor();
+    assert.equal(await travel.count(), 0);
+    await click("Retry storage");
+    await w.getByRole("alert").waitFor();
+    fs.renameSync(media + "-removed", media);
+    await click("Retry storage");
+    await w.getByLabel("Wallet ID", { exact: true }).waitFor();
     assert.equal(await travel.count(), 0);
     await click("Use application data");
     await w.getByText("WALLET STORAGE", { exact: true }).waitFor();

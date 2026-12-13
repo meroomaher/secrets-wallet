@@ -125,12 +125,18 @@ async function authorized(op, args = {}, threshold = 3) {
   return call(op, { ...args, password });
 }
 const system = matchMedia("(prefers-color-scheme: light)");
+function mark() {
+  return document.documentElement.classList.contains("light")
+    ? "logo-light.svg"
+    : "logo.svg";
+}
 function theme() {
   document.documentElement.classList.toggle(
     "light",
     info.settings.theme === "light" ||
       (info.settings.theme === "system" && system.matches),
   );
+  for (const img of main.querySelectorAll("img")) img.src = mark();
 }
 system.onchange = () => {
   if (info) theme();
@@ -216,7 +222,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
   );
   section.append(
     row(
-      Object.assign(el("img"), { src: "logo.svg", width: 58, alt: "" }),
+      Object.assign(el("img"), { src: mark(), width: 58, alt: "" }),
       el("h1", "Auroras Vault"),
     ),
     el("p", "Your infrastructure. Your secrets. Your control."),
@@ -258,8 +264,10 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
         "strong",
         "Storage unavailable. Reconnect the drive or choose another folder.",
       ),
+      button("Retry storage", initialize, true),
       locationPanel,
     );
+    section.setAttribute("role", "alert");
     main.replaceChildren(section);
     return;
   }
@@ -499,11 +507,14 @@ function navigate(target) {
   const nav = el(
     "aside",
     row(
-      Object.assign(el("img"), { src: "logo.svg", width: 38, alt: "" }),
+      Object.assign(el("img"), { src: mark(), width: 38, alt: "" }),
       el("b", "Auroras Vault"),
     ),
     el("small", "WORKSPACE"),
   );
+  nav.setAttribute("role", "navigation");
+  nav.setAttribute("aria-label", "Workspace");
+  nav.id = "workspace-nav";
   for (const item of [
     "Overview",
     "All secrets",
@@ -531,7 +542,10 @@ function navigate(target) {
       continue;
     }
     const b = button(item, () => navigate(item));
-    if (item === page) b.className = "active";
+    if (item === page) {
+      b.className = "active";
+      b.setAttribute("aria-current", "page");
+    }
     nav.append(b);
   }
   const bar = el(
@@ -582,6 +596,7 @@ function navigate(target) {
     nav.hidden = collapsed;
     toggle.setAttribute("aria-expanded", String(!collapsed));
   });
+  toggle.setAttribute("aria-controls", nav.id);
   toggle.setAttribute("aria-label", "Toggle navigation");
   toggle.setAttribute("aria-expanded", String(!collapsed));
   const heading = row(
@@ -605,7 +620,9 @@ function navigate(target) {
     content,
     bar,
   );
-  main.replaceChildren(nav, article);
+  const skip = button("Skip to search", () => search.focus());
+  skip.className = "skip";
+  main.replaceChildren(skip, nav, article);
   window.scrollTo(0, 0);
   if (target === "Search") search.focus();
   if (page === "New secret") editor();
@@ -820,7 +837,9 @@ function help() {
         button("Review security", () => navigate("Security")),
       ),
     ),
-    el("h2", "Global shortcuts"),
+    el("h2", "Keyboard shortcuts"),
+    row(el("strong", "Ctrl+K"), el("span", "Focus search in the workspace")),
+    el("h3", "Global shortcuts"),
   );
   for (const [key, action] of Object.entries({
     V: "Open Vault",
@@ -1984,17 +2003,47 @@ vault.navigate((name) => {
     selector.onchange();
   } else navigate(name);
 });
-call("list")
-  .then((result) => {
-    info = result;
+document.getElementById("version").textContent = "v" + vault.version;
+async function initialize() {
+  main.setAttribute("aria-busy", "true");
+  try {
+    info = await call("list");
     theme();
     welcome(
       ["create", "restore"].includes(info.destination)
         ? info.destination
         : undefined,
     );
-  })
-  .catch(() => notify("Could not read wallets"));
+  } catch {
+    const error = el(
+      "section",
+      el("h1", "Unable to read wallets"),
+      el("p", "Check that your storage is connected and available."),
+      button("Retry storage", initialize, true),
+    );
+    error.setAttribute("role", "alert");
+    main.replaceChildren(error);
+  } finally {
+    main.removeAttribute("aria-busy");
+  }
+}
+initialize();
+document.addEventListener("keydown", (event) => {
+  if (
+    !event.ctrlKey ||
+    event.altKey ||
+    event.shiftKey ||
+    event.metaKey ||
+    event.key.toLowerCase() !== "k" ||
+    document.querySelector("dialog[open]")
+  )
+    return;
+  const skip = main.querySelector(".skip");
+  if (skip) {
+    event.preventDefault();
+    skip.click();
+  }
+});
 function configuration(hosts) {
   const title = input(
     "Snapshot name",

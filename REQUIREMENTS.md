@@ -7,10 +7,10 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |02|P0|Partial, offline desktop|main|E|Disconnected Windows run|
 |03|P0|Partial, modular JS|ARCHITECTURE.md|npm run check|Split main and UI controllers further|
 |04|P0|Partial, documentation and commits|*.md|git bundle verify|Review against feature/offline-vault|
-|05|P1|Partial, SVG, ICO, themes|ui/logo.svg, style.css|E|DPI, light mark, installer art|
-|06|P1|Partial, labeled indeterminate loading and reduced-motion splash|ui/index.html|E startup|Verify slow start and screen reader|
+|05|P1|Partial, light and dark SVG, ICO, themes|ui/logo.svg, ui/logo-light.svg, style.css|E|DPI and installer art|
+|06|P1|Partial, versioned startup, storage retry and reduced-motion splash|main, preload, ui/app, ui/index.html|E startup|Verify slow start and screen reader|
 |07|P1|Partial, guided setup with storage selection, fictional records, retention and backup routing|ui/app, records, locations|R E locations.test|Verify removable storage on Windows. Advanced recovery missing|
-|08|P1|Partial, sidebar routes, help, transfer, recent activity and wallet switching|ui/app|E|Check high DPI, keyboard traversal and screen readers|
+|08|P1|Partial, sidebar routes, help, transfer, recent activity and wallet switching|ui/app|E|Ctrl+K and route tested. Check high DPI and screen readers|
 |09|P3|Partial, managed and portable folders, rename, switch, duplicate and restore copy|main, wallets, ui/app, history, locations, storage|E B wallets.test locations.test storage.test|Move, delete and cross-wallet operations missing|
 |10|P3|Partial, dynamic fields, trash, files|records, ui/app|R B E|Test binary export and editing. Multiline masked editing pending|
 |11|P3|Partial, built-in and saved templates|ui/app|E generic|Verify all built-ins and removal|

@@ -24,3 +24,6 @@ wallets.js creates a validated snapshot under a new UUID and data key after main
 
 ## Workspace navigation
 The renderer tracks up to 30 unique record IDs per unlocked session. Opening a live record or successfully copying from Quick Access promotes its ID. Views resolve IDs against current non-trashed records. The list is never serialized. Quick Access ranks recent matches first, then favorites and modification time. The transfer page and Security share the export controls and the existing main-process policy checks. No new IPC capability is required.
+
+## Startup and keyboard access
+Electron passes its public application version to the sandboxed preload at launch. Only the version string crosses the bridge. The renderer loads one of two allowlisted local SVG marks after reading the theme. Initialization failures present a retry action using the original list request. Retry does not change the selected root, credentials or lock state.

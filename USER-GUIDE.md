@@ -66,3 +66,5 @@ To make a separate working copy, enter a different name and choose **Create dupl
 **Import and Export** offers three full-wallet outputs. Encrypted copy uses the protection you choose, encrypted backup retains the current portable factors and plaintext JSON exposes all values. Use a new filename in a private directory. JSON import is unsupported. To bring in an encrypted wallet, choose **Lock and choose wallet**, then verify or restore it as a separate copy.
 
 **Help and About** lists shortcuts and marks conflicts. It works offline.
+
+Use **Ctrl+K** inside the workspace to focus search. This differs from **Ctrl+Alt+K**, which opens Quick Access globally. Keyboard users can also tab to **Skip to search** before the sidebar. After a drive disconnect, reconnect the same folder and choose **Retry storage**. Unlock again with your original factors.
