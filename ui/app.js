@@ -220,6 +220,41 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
           : "RESTORE AS A NEW WALLET",
     ),
   );
+  const chooseLocation = async (external) => {
+    const result = await call("location", { external });
+    if (result) {
+      info = result;
+      welcome();
+    }
+  };
+  const locationPanel = el(
+    "div",
+    el("small", info.external ? "PORTABLE WALLET FOLDER" : "WALLET STORAGE"),
+    el("p", info.location),
+    el(
+      "small",
+      "Choose a private local folder to create or open its Auroras Wallets subfolder.",
+    ),
+    row(
+      button("Choose folder", () => chooseLocation(true)),
+      ...(info.external
+        ? [button("Use application data", () => chooseLocation(false))]
+        : []),
+    ),
+  );
+  locationPanel.className = "location";
+  if (info.unavailable) {
+    section.append(
+      el(
+        "strong",
+        "Storage unavailable. Reconnect the drive or choose another folder.",
+      ),
+      locationPanel,
+    );
+    main.replaceChildren(section);
+    return;
+  }
+  if (!create) section.append(locationPanel);
   if (create) {
     const heading = el("h2"),
       body = el("div"),
@@ -233,6 +268,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
             "p",
             "Create a local encrypted wallet on this device. Open an existing encrypted copy with Import backup.",
           ),
+          locationPanel,
           label("Wallet name", name),
           row(label("Icon", icon), label("Include fictional data", demo)),
         ],
@@ -274,10 +310,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
           ...(info.windows
             ? [label("Launch locked in the tray at Windows sign-in", start)]
             : []),
-          el(
-            "p",
-            "Your wallet will be stored in the application data directory. You can export encrypted copies from Security.",
-          ),
+          el("p", "Wallet storage · " + info.location),
         ],
       ],
     ];
@@ -372,7 +405,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
       panel,
     );
   }
-  if (unlock && info.windows)
+  if (unlock && info.windows && !info.external)
     section.append(
       button("Unlock with enrolled Windows account", async () => {
         const result = await call("accountUnlock", { id: wallets.value });
@@ -459,7 +492,12 @@ function navigate(target) {
     if (item === page) b.className = "active";
     nav.append(b);
   }
-  nav.append(el("small", "LOCAL  ·  v" + info.version));
+  nav.append(
+    el(
+      "small",
+      (info.external ? "PORTABLE" : "LOCAL") + "  ·  v" + info.version,
+    ),
+  );
   const profile = select(profiles, profiles[data.level]);
   profile.setAttribute("aria-label", "Privacy");
   if (data.temporary)
@@ -1466,7 +1504,7 @@ function security() {
         navigate("Security");
       }),
     );
-  if (info.windows) {
+  if (info.windows && !info.external) {
     content.append(
       el("h3", "Windows account access"),
       el(
@@ -1542,6 +1580,7 @@ function settings() {
   start.checked = info.settings.startup;
   content.replaceChildren(
     el("h1", "Settings"),
+    el("p", "Wallet storage · " + info.location),
     label("When closing", close),
     row("Minimize to tray", min),
   );

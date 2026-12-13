@@ -7,3 +7,6 @@ Carry native account verification, hardware-backed PIN protection and Hello forw
 
 ## P5 checkpoint
 Profile history, collection-backed projects, visual variable controls, comment review and required-name diagnostics added. Next address profile-specific descriptions and classification, approved example values and batch conflict selection. Continue Windows manual validation independently.
+
+## P1 and P3 storage checkpoint
+Locked folder selection and automatic lock on missing storage have Linux coverage. Verify Windows removable media and real dialogs next. Keep recovery setup, wallet lifecycle and cross-wallet transfer open. Preserve independent keys and remap linked fields when implementing transfer.

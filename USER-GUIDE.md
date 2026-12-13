@@ -44,3 +44,8 @@ The dashboard shows expired records and dates due within 30 days. Security → R
 Use Project for a shared group such as Atlas and Profile for a name such as .env.staging. The project filter uses collection paths. Enter comma-separated required names to flag absent keys in this profile and in incoming comparisons. A present empty assignment counts as present. Filter variables, rename, duplicate, reorder or delete in the visual editor. It shows up to 200 matching assignments. Raw text covers the rest.
 
 Edit environment → Previous content → Load version into editor replaces the draft. Review and save to restore. Only the previous ten text revisions are retained. Project and required-name settings stay current. Link tokens resolve to current field values. Preview example removes all values and comments by default. Keep reviewed comments only after inspecting them for sensitive material.
+
+## Use a separate wallet folder
+Lock your wallet. Select **Choose folder** during setup or unlock. Pick a private local directory. Vault creates an **Auroras Wallets** subfolder or reopens one it recognizes. Keep the entire folder together, including the hidden marker. Choose the same location again after restart. **Use application data** returns to the default wallet list. Switching folders never moves existing wallets.
+
+Use portable authentication for these wallets. Windows account enrollment is unavailable here. Lock before disconnecting a drive. If the folder becomes unavailable, reconnect it and select it again. Keep independent encrypted backups on another device. Automatic versions share the wallet's drive.
