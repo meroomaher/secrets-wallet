@@ -21,3 +21,6 @@ The main process adds a summary of local pre-change versions to each session vie
 The active name opens Wallets. Lock carries a single destination through renderer reload in main-process memory. The first list response consumes it. The renderer selects only IDs present in the active folder. Destination selection grants no authentication. Create and restore use the same locked setup paths as startup.
 
 wallets.js creates a validated snapshot under a new UUID and data key after main-process portable reauthentication. The original stays open. Record and field identifiers are scoped to each wallet, preserving local references. Only encrypted payload data is copied. Audit starts at wallet creation for compatibility with the existing event vocabulary. The main process checks the lock epoch again before synchronous atomic persistence.
+
+## Workspace navigation
+The renderer tracks up to 30 unique record IDs per unlocked session. Opening a live record or successfully copying from Quick Access promotes its ID. Views resolve IDs against current non-trashed records. The list is never serialized. Quick Access ranks recent matches first, then favorites and modification time. The transfer page and Security share the export controls and the existing main-process policy checks. No new IPC capability is required.

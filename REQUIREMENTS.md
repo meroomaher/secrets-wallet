@@ -10,11 +10,11 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |05|P1|Partial, SVG, ICO, themes|ui/logo.svg, style.css|E|DPI, light mark, installer art|
 |06|P1|Partial, labeled indeterminate loading and reduced-motion splash|ui/index.html|E startup|Verify slow start and screen reader|
 |07|P1|Partial, guided setup with storage selection, fictional records, retention and backup routing|ui/app, records, locations|R E locations.test|Verify removable storage on Windows. Advanced recovery missing|
-|08|P1|Partial, collapsible sidebar, status bar and wallet switcher|ui/app|E|Check high DPI and missing routes|
+|08|P1|Partial, sidebar routes, help, transfer, recent activity and wallet switching|ui/app|E|Check high DPI, keyboard traversal and screen readers|
 |09|P3|Partial, managed and portable folders, rename, switch, duplicate and restore copy|main, wallets, ui/app, history, locations, storage|E B wallets.test locations.test storage.test|Move, delete and cross-wallet operations missing|
 |10|P3|Partial, dynamic fields, trash, files|records, ui/app|R B E|Test binary export and editing. Multiline masked editing pending|
 |11|P3|Partial, built-in and saved templates|ui/app|E generic|Verify all built-ins and removal|
-|12|P3|Partial, tags, collection label, favorites|records, ui/app|R|Slash paths, grid and bulk tag or move added. Bulk export missing|
+|12|P3|Partial, tags, collections, favorites and session recents|records, ui/app|R E|Slash paths, grid and bulk tag or move added. Bulk export missing|
 |13|P3|Partial, active-wallet metadata|ui/app|E title|Variable name search added. Optional value search missing|
 |14|P2|Partial, AUR1 and rotation|crypto, derive, storage|C B storage.test.js|External review, migration, Windows contention and power loss|
 |15.1|P2|Partial, password and change|crypto, main|C E|Length-only feedback, no recovery factors|
@@ -34,14 +34,14 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |24|P8|Partial, SSH snapshot editing and diff|ui/config, ui/app|T|No client launch or system apply|
 |25|P8|Partial, hosts snapshot editing and diff|ui/config, ui/app|T|No elevation, system apply or DNS flush|
 |26|P6|Partial, password, UUID and encoded bytes|records|R|Missing passphrases, policy controls and connection builder|
-|27|P9|Partial, complete encrypted copies, JSON and field exports|main, crypto|E B|No selective merge, JSON input, CSV, ZIP or recipient encryption|
+|27|P9|Partial, transfer page, encrypted copies, JSON and field exports|ui/app, main, crypto|E B|No selective merge, JSON input, CSV, ZIP or recipient encryption|
 |28|P9|Partial, version inventory, locked verification and restore|history, main|B E|External scheduling and recovery factors missing|
-|29|P1|Partial, dashboard counts, expiry, local versions and modified records|ui/app|E|Local versions shown. External backup tracking missing|
+|29|P1|Partial, dashboard shortcuts, project count, expiry, versions and recent records|ui/app|E|Local versions shown. External backup tracking missing|
 |30|P4|Partial, local password review and change history|audit, ui/app|audit.test.js, E|Limited heuristic and history coverage, no key export reminders|
 |31|P10|Unverified, tray menu and three states|main, ui/*.png|E startup|W actual notification area|
 |32|P10|Partial, close choices and exit|main|E quit|W close and minimize paths|
 |33|P10|Partial, installed startup opt-in|main|—|W uninstall cleanup and portable startup unavailable|
-|34|P10|Partial, floating reuse of window|main, ui/app|E route and Enter|W global invocation, restoration and focus|
+|34|P10|Partial, floating reuse of window with recent ordering|main, ui/app|E route and Enter|W global invocation, restoration and focus|
 |35|P10|Partial, fixed accelerators|main|E startup|W conflicts, no customization|
 |36|P10|Partial, theme and behavior|main, ui/app|E|No localization, density or advanced preferences|
 |37|P11|Partial, IPC gates, CSP and sandbox preferences|main, preload, ui/index.html|E locked denial|Independent review, injection and production sandbox tests|

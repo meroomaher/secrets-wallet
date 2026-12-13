@@ -15,3 +15,8 @@ Encrypted profile revisions, project filtering, variable name search, structural
 ## Unreleased — wallet management
 - Added Wallets navigation and switching through the locked screen.
 - Added authenticated wallet duplication with independent keys and a fresh audit history.
+
+## Unreleased — workspace navigation
+- Added session-only recent records and Quick Access ordering.
+- Added offline help, shortcut status and a dedicated full-wallet import and export page.
+- Added dashboard shortcuts and project counts.

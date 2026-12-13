@@ -21,3 +21,6 @@ The desktop test checks opt-in setup, dashboard routing, version inventory, pass
 
 ## Wallet management
 tests/wallets.test.js checks new key material, unchanged source records, preserved identifiers, independent audit, key derivation interrupted by locking, name checks and Maximum Privacy. tests/desktop.js exercises the title-bar wallet button, portable duplication, wrong credentials, locked denial, switching, creation and import routes. Manually repeat with a real Windows picker and removable storage, combined factors, RSA and account-enrolled wallets. Confirm the copy has no account enrollment and that changing its authentication leaves the original accessible.
+
+## Workspace navigation
+The desktop test selects the server template, creates a record through Help, checks session recents and clearing, decrypts an exported copy with alternate protection and verifies that Maximum Privacy hides exports. Repeat with keyboard navigation at minimum window size and Windows high DPI. Check conflict labels against shortcuts held by other software. Exercise native file picker cancellation and verify that only a confirmed plaintext export creates a file.

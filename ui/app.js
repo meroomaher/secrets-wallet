@@ -510,6 +510,7 @@ function navigate(target) {
     "Favorites",
     "Collections",
     "Servers",
+    "Recently Used",
     "Trash",
     "TOOLS",
     "Environment Studio",
@@ -519,9 +520,11 @@ function navigate(target) {
     "Generators",
     "MANAGEMENT",
     "Wallets",
+    "Import and Export",
     "Backups",
     "Security",
     "Settings",
+    "Help and About",
   ]) {
     if (item === item.toUpperCase()) {
       nav.append(el("small", item));
@@ -597,7 +600,7 @@ function navigate(target) {
     heading,
     row(
       search,
-      button("New secret", () => editor(), true),
+      button("New secret", () => navigate("New secret"), true),
     ),
     content,
     bar,
@@ -610,6 +613,9 @@ function navigate(target) {
   else if (page === "Generators") generator();
   else if (["SSH configuration", "Hosts files"].includes(page))
     configuration(page === "Hosts files");
+  else if (page === "Recently Used") recentPage();
+  else if (page === "Import and Export") transfers();
+  else if (page === "Help and About") help();
   else if (page === "Wallets") walletManager();
   else if (page === "Backups") backups();
   else if (page === "Security") security();
@@ -749,8 +755,109 @@ function backups() {
     content.append(list);
   }
 }
+// This list belongs only to the current renderer. Lock reloads the document.
+let recentIds = [];
+function remember(id) {
+  recentIds = [id, ...recentIds.filter((x) => x !== id)].slice(0, 30);
+}
+function recentRecords() {
+  const current = new Map(
+    data.records.filter((r) => !r.trash).map((r) => [r.id, r]),
+  );
+  recentIds = recentIds.filter((id) => current.has(id));
+  return recentIds.map((id) => current.get(id));
+}
+function recentPage() {
+  const items = recentRecords();
+  content.replaceChildren(
+    el("small", "WORKSPACE  /  ACTIVITY"),
+    el("h1", "Recently Used"),
+    el(
+      "p",
+      "Up to 30 records opened this session, including Quick Access copies. Locking clears this list.",
+    ),
+  );
+  if (!items.length)
+    content.append(
+      box(
+        el("h2", "No recent activity"),
+        button("Browse records", () => navigate("All secrets")),
+      ),
+    );
+  else
+    content.append(
+      button("Clear recent activity", () => {
+        recentIds = [];
+        recentPage();
+      }),
+      ...items.map(summary),
+    );
+}
+function help() {
+  content.replaceChildren(
+    el("small", "MANAGEMENT  /  HELP"),
+    el("h1", "Auroras Vault · " + info.version),
+    el("p", "Auroras Technologies · auroras.ae"),
+    box(
+      el("h2", "Getting started"),
+      el(
+        "p",
+        "Create a secret with a template or your own field names. Search uses unlocked metadata. Recently Used clears when you lock.",
+      ),
+      row(
+        button("Create a record", () => navigate("New secret")),
+        button("Switch wallets", () => navigate("Wallets")),
+      ),
+    ),
+    box(
+      el("h2", "Recovery and privacy"),
+      el(
+        "p",
+        "Save a separate encrypted backup. Keep its original authentication factors safe. There is no password reset. Lock before ejecting a drive. Clipboard history may retain copied values.",
+      ),
+      row(
+        button("Review backups", () => navigate("Backups")),
+        button("Review security", () => navigate("Security")),
+      ),
+    ),
+    el("h2", "Global shortcuts"),
+  );
+  for (const [key, action] of Object.entries({
+    V: "Open Vault",
+    K: "Quick Access",
+    N: "New secret",
+    P: "Generators",
+    E: "Environment Studio",
+    S: "SSH keys",
+    L: "Lock all wallets",
+  })) {
+    const chord = (key === "L" ? "Ctrl+Shift+" : "Ctrl+Alt+") + key;
+    content.append(
+      row(
+        el("strong", chord),
+        el(
+          "span",
+          action + (info.conflicts.includes(chord) ? " · unavailable" : ""),
+        ),
+      ),
+    );
+  }
+  content.append(
+    el("h2", "Development build"),
+    el(
+      "p",
+      "Use fictional data only. Report security concerns privately to the repository owner. Never include credentials or wallet files.",
+    ),
+    el("small", "Built with Electron, Node.js, hash-wasm and sshpk."),
+  );
+}
 function overview() {
   const live = data.records.filter((x) => !x.trash);
+  const projects = new Set(
+    live
+      .filter((x) => x.category === "Environment" && x.collection)
+      .map((x) => x.collection),
+  ).size;
   content.replaceChildren(
     el("small", "WORKSPACE   /   OVERVIEW"),
     el("h1", "Wallet overview"),
@@ -758,7 +865,12 @@ function overview() {
       "p",
       "Encrypted locally  ·  " +
         info.wallets.length +
-        " wallets on this device",
+        (info.wallets.length === 1 ? " wallet" : " wallets") +
+        " in this folder · " +
+        projects +
+        (projects === 1
+          ? " named environment project"
+          : " named environment projects"),
     ),
   );
   const cards = row();
@@ -776,11 +888,21 @@ function overview() {
       ),
     );
   }
-  content.append(cards);
+  const shortcuts = row(
+    button("New server", () => editor(undefined, undefined, "Linux server")),
+    button("Generate password", () => navigate("Generators")),
+    button("Generate SSH key", () => ssh()),
+    button("Create environment", () => environment("")),
+    button("Import .env", importEnv),
+    button("Import wallet", () => call("lock", { target: "restore" })),
+  );
+  shortcuts.classList.add("shortcuts");
+  content.append(cards, shortcuts);
   content.append(
     row(
       el("strong", versionStatus()),
       button("Manage backups", () => navigate("Backups")),
+      button("Security review", () => navigate("Security")),
     ),
   );
   const soon = live
@@ -798,6 +920,12 @@ function overview() {
         ),
       );
   }
+  const opened = recentRecords().slice(0, 5);
+  if (opened.length)
+    content.append(
+      el("h2", "Recently used"),
+      row(...opened.map((r) => button(r.title, () => detail(r)))),
+    );
   content.append(el("h2", "Recently modified"));
   const recent = live
     .sort((a, b) => b.updated.localeCompare(a.updated))
@@ -974,6 +1102,7 @@ async function mutate(op, args) {
   }
 }
 function detail(r) {
+  if (!r.trash) remember(r.id);
   content.replaceChildren(el("h1", r.title), el("p", r.description));
   if (r.expires) content.append(el("p", "Expires " + r.expires));
   const action = (name, op) => button(name, () => mutate(op, { id: r.id }));
@@ -1058,7 +1187,7 @@ function detail(r) {
       button("Hide all", () => reveals.forEach((show) => show())),
     );
 }
-function editor(record, initial) {
+function editor(record, initial, preset = "Generic secret") {
   const title = input("Title", record?.title),
     category = input("Category", record?.category || "Generic secret"),
     desc = input("Description", record?.description),
@@ -1113,7 +1242,7 @@ function editor(record, initial) {
       custom = data.templates || [];
     const t = select(
       [...built, ...custom.map((x) => "Saved · " + x.name)],
-      "Generic secret",
+      preset,
     );
     const remove = button("Remove template", () =>
       mutate("removeTemplate", {
@@ -1740,6 +1869,43 @@ function security() {
       ),
     ),
   );
+  appendExports(next, repeat, method, security);
+}
+function transfers() {
+  content.replaceChildren(
+    el("small", "MANAGEMENT  /  TRANSFER"),
+    el("h1", "Import and Export"),
+    box(
+      el("h2", "Import an encrypted wallet"),
+      el(
+        "p",
+        "Lock first, then verify or restore an .aurvault file as a separate wallet. The current wallet stays unchanged.",
+      ),
+      button("Lock and choose wallet", () =>
+        call("lock", { target: "restore" }),
+      ),
+    ),
+  );
+  if (data.level === 4) {
+    content.append(el("strong", "Maximum Privacy blocks exports."));
+    return;
+  }
+  const next = input("Export password", "", "password"),
+    repeat = input("Confirm export password", "", "password");
+  const { method, generate } = factorsPicker(next, repeat);
+  content.append(
+    el("h2", "Export the full wallet"),
+    el(
+      "p",
+      "Includes trash, attachments and history. Choose new protection for an encrypted copy. Encrypted backup keeps the current portable factors. JSON exposes all values and cannot be imported here.",
+    ),
+    label("Export protection", method),
+    generate,
+    row(next, repeat),
+  );
+  appendExports(next, repeat, method, transfers);
+}
+function appendExports(next, repeat, method, refresh) {
   if (data.level < 4)
     content.append(
       button("Export JSON (plaintext)", async () => {
@@ -1754,7 +1920,7 @@ function security() {
             2,
           )
         ) {
-          security();
+          refresh();
           notify("Encrypted export saved");
         }
       }),
@@ -1993,6 +2159,7 @@ function quickSearch() {
   let index = 0,
     hits = [];
   function refresh() {
+    const rank = new Map(recentRecords().map((r, i) => [r.id, i]));
     hits = data.records
       .filter(
         (r) =>
@@ -2010,6 +2177,7 @@ function quickSearch() {
       )
       .sort(
         (a, b) =>
+          (rank.get(a.id) ?? 31) - (rank.get(b.id) ?? 31) ||
           Number(b.favorite) - Number(a.favorite) ||
           b.updated.localeCompare(a.updated),
       )
@@ -2033,6 +2201,7 @@ function quickSearch() {
           actions.append(
             button("Copy " + f.key, async () => {
               await authorized("copy", { id: r.id, field: f.id });
+              remember(r.id);
               notify("Copied");
             }),
           );

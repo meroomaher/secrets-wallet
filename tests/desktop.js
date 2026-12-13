@@ -40,7 +40,15 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       .getByText("Keep 3 · 0 local versions")
       .waitFor();
     await click("Overview");
-    await click("New secret");
+    await click("New server");
+    assert.equal(
+      await w.getByLabel("Template", { exact: true }).inputValue(),
+      "Linux server",
+    );
+    await click("Cancel");
+    await click("Help and About");
+    await w.getByText("Ctrl+Shift+L", { exact: true }).waitFor();
+    await click("Create a record");
     await fill("Title", "Atlas staging");
     await w.getByLabel("Expiration date").fill("2024-01-01");
     await fill("Value", "synthetic");
@@ -59,6 +67,16 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       await app.evaluate(({ clipboard }) => clipboard.readText()),
       "synthetic",
     );
+    await click("Recently Used");
+    assert.equal(
+      await w
+        .getByRole("button", { name: "Atlas staging", exact: true })
+        .count(),
+      1,
+    );
+    assert.equal(await w.getByText("synthetic", { exact: true }).count(), 0);
+    await click("Clear recent activity");
+    await w.getByText("No recent activity").waitFor();
     await fill("Search titles, tags and field names…", "Atlas");
     await click("Atlas staging");
     await w.getByText("Save as reusable template").click();
@@ -122,7 +140,35 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w.getByLabel("Theme").selectOption("dark");
     await w.getByText("Expired or due within 30 days").waitFor();
     await w.getByText("Copied", { exact: true }).waitFor({ state: "hidden" });
+    await w
+      .locator("footer")
+      .filter({ hasText: /./ })
+      .waitFor({ state: "hidden", timeout: 8000 });
     await w.screenshot({ path: "dashboard.png" });
+    await w.getByText(/1 named environment project$/).waitFor();
+    await click("Import and Export");
+    const exported = path.join(files, "export.aurvault");
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showSaveDialogSync = () => file;
+    }, exported);
+    await fill("Export password", "fictional alternate passphrase");
+    await fill("Confirm export password", "fictional alternate passphrase");
+    await click("Export encrypted copy");
+    await fill("Master password", pass);
+    await click("Continue");
+    await w.getByText("Encrypted export saved").waitFor();
+    const encrypted = fs.readFileSync(exported);
+    assert(!encrypted.includes("Atlas staging"));
+    const decoded = await require("../crypto").decode(
+      encrypted,
+      "fictional alternate passphrase",
+    );
+    assert(decoded.data.records.some((x) => x.title === "Atlas staging"));
+    decoded.key.fill(0);
+    assert.equal(
+      await w.getByPlaceholder("Export password", { exact: true }).inputValue(),
+      "",
+    );
     await app.evaluate(({ dialog }, backup) => {
       dialog.showSaveDialogSync = () => backup;
       dialog.showOpenDialogSync = () => [backup];
@@ -147,6 +193,9 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Lock");
     await fill("Master password", pass);
     await click("Unlock");
+    await click("Recently Used");
+    await w.getByText("No recent activity").waitFor();
+    await click("Browse records");
     await click("Atlas staging");
     assert.equal(await w.getByText("synthetic", { exact: true }).count(), 0);
     await click("Copy");
@@ -316,6 +365,13 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       await w.getByRole("button", { name: "Export", exact: true }).count(),
       0,
     );
+    await click("Import and Export");
+    await w.getByText("Maximum Privacy blocks exports.").waitFor();
+    assert.equal(
+      await w.getByRole("button", { name: "Export encrypted copy" }).count(),
+      0,
+    );
+    await click("Overview");
     await w.getByLabel("Privacy").selectOption({ index: 1 });
     await click("Continue");
     await click("Orion staging");
