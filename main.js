@@ -430,6 +430,10 @@ async function action(op, a) {
       await copy(generated);
       return true;
     }
+    if (op === "environmentVersion") {
+      if (level >= 3) await auth();
+      return require("./studio").readVersion(s.data, a.id, a.version);
+    }
     if (op === "revealAll") {
       const record = s.data.records.find((x) => x.id === a.id && !x.trash);
       check(record);
@@ -509,6 +513,7 @@ async function action(op, a) {
       case "duplicate": {
         const clone = structuredClone(entry);
         clone.id = randomUUID();
+        delete clone.versions;
         clone.title += " copy";
         clone.fields.forEach((f) => (f.id = randomUUID()));
         d.records.unshift(clone);

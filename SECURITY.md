@@ -18,3 +18,5 @@ Optional installed Windows enrollment encrypts the data key, wallet ID, method a
 Temporary trust changes the live view and timers only. Backups and records keep the saved level. Expiry triggers a lock. Older snapshots may retain prior settings.
 
 Local password review requires portable reauthentication. It compares values in a transient map and returns affected record IDs. Change history includes up to 100 allowlisted event names and timestamps in encrypted content. It excludes reads, clipboard actions, exports, failed attempts, temporary access and header-only changes. Restoring a file can roll back history.
+
+Environment history retains up to ten earlier raw texts per profile inside encrypted wallet content. Full exports and backups also contain earlier secrets. History can outlive a variable change. Permanent record deletion removes its live history, while prior backups remain. History reads at High and Maximum require portable reauthentication. Examples strip comments by default. Only opt in after reviewing all comment text.

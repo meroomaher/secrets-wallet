@@ -8,3 +8,5 @@ records.js validates mutations and constructs redacted views. Search scans autho
 storage.js takes a short SQLite writer lock before rereading the current ciphertext, checking the expected digest, preserving history and replacing the file. Password rewrap uses that same checked read. The empty writer.sqlite carries no application data. Contention fails immediately and process exit releases the lock.
 
 asymmetric.js handles AVR1 RSA-OAEP envelopes, account.js handles optional installed Windows account access and privacy.js enforces session and timer policy. audit.js records allowlisted content changes and checks passwords locally. Header-only rewrap preserves payload bytes. An enrolled Windows account triggers a full key replacement on authentication change.
+
+studio.js handles profile validation, retention and scoped reads. Project paths reuse the existing collection field. The renderer receives version IDs and timestamps, never history bodies in a normal view. The main process computes searchable variable names in memory. The profile ID and dotenv field ID survive edits and restoration. The existing 16 MiB snapshot cap includes history.

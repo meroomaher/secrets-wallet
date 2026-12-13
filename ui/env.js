@@ -83,3 +83,78 @@ function compareEnv(left, right) {
 }
 if (typeof module !== "undefined")
   module.exports = { parseEnv, serializeEnv, compareEnv };
+
+function requiredKeys(value) {
+  const keys = [...new Set(value.split(/[\s,]+/).filter(Boolean))];
+  if (
+    keys.length > 500 ||
+    keys.some((k) => k.length > 256 || !/^[A-Za-z_][A-Za-z0-9_]*$/.test(k))
+  )
+    throw Error("Invalid required name");
+  return keys;
+}
+function missingVariables(doc, required) {
+  const present = new Set(doc.rows.map((x) => x.key));
+  return required.filter((key) => !present.has(key));
+}
+function exampleText(doc, comments) {
+  if (comments) return serializeEnv(doc, true);
+  return (
+    doc.bom +
+    doc.rows
+      .map((x) => {
+        const end = (x.key ? x.suffix : x.raw).match(/\r?\n$/)?.[0] || "";
+        return (x.key ? x.prefix : "") + end;
+      })
+      .join("")
+  );
+}
+if (typeof module !== "undefined")
+  Object.assign(module.exports, {
+    requiredKeys,
+    missingVariables,
+    exampleText,
+  });
+
+// Apply structural edits against the latest raw text. Comments stay in their
+// original slots, while inline comments move with the assignment.
+function editVariable(source, op, key, name) {
+  const doc = parseEnv(source),
+    vars = doc.rows.filter((x) => x.key);
+  const x = vars.find((row) => row.key === key);
+  const ending = source.includes("\r\n") ? "\r\n" : "\n";
+  if (op !== "add" && !x) throw Error("Unknown variable");
+  if (["add", "duplicate", "rename"].includes(op)) {
+    if (
+      !/^[A-Za-z_][A-Za-z0-9_]*$/.test(name) ||
+      vars.some((row) => row.key === name)
+    )
+      throw Error("Invalid variable name");
+  }
+  if (op === "add")
+    doc.rows.push({ key: name, prefix: name + "=", value: "", suffix: ending });
+  else if (op === "rename")
+    x.prefix = x.prefix.replace(/([A-Za-z_][A-Za-z0-9_]*)(?=[ \t]*=)/, name);
+  else if (op === "duplicate")
+    doc.rows.splice(doc.rows.indexOf(x) + 1, 0, {
+      value: x.value,
+      key: name,
+      prefix: name + "=",
+      suffix: ending,
+    });
+  else if (op === "remove") doc.rows.splice(doc.rows.indexOf(x), 1);
+  else if (op === "up") {
+    const previous = vars[vars.indexOf(x) - 1];
+    if (!previous) throw Error("Already first");
+    const a = doc.rows.indexOf(previous),
+      b = doc.rows.indexOf(x);
+    doc.rows[a] = x;
+    doc.rows[b] = previous;
+  } else throw Error("Unknown operation");
+  for (const row of doc.rows.slice(0, -1))
+    if (row.key && !row.suffix.endsWith("\n")) row.suffix += ending;
+  const result = serializeEnv(doc);
+  parseEnv(result);
+  return result;
+}
+if (typeof module !== "undefined") module.exports.editVariable = editVariable;

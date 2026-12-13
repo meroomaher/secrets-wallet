@@ -15,19 +15,19 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |10|P3|Partial, dynamic fields, trash, files|records, ui/app|R B E|Test binary export and editing. Multiline masked editing pending|
 |11|P3|Partial, built-in and saved templates|ui/app|E generic|Verify all built-ins and removal|
 |12|P3|Partial, tags, collection label, favorites|records, ui/app|R|Slash paths, grid and bulk tag or move added. Bulk export missing|
-|13|P3|Partial, active-wallet metadata|ui/app|E title|Title ranking added. Missing value search and variable index|
+|13|P3|Partial, active-wallet metadata|ui/app|E title|Variable name search added. Optional value search missing|
 |14|P2|Partial, AUR1 and rotation|crypto, derive, storage|C B storage.test.js|External review, migration, Windows contention and power loss|
 |15.1|P2|Partial, password and change|crypto, main|C E|Length-only feedback, no recovery factors|
 |15.2|P2|Absent, PIN|—|—|Require device protection and retry policy|
-|15.3|P2|Partial, optional Windows account unlock|account, main|account.test.js, E Windows branch unrun|Hello unavailable, native Windows verification pending|
+|15.3|P2|Partial, optional Windows account unlock|account, main|account.test.js, E Windows runner passed|Hello unavailable, manual account isolation checks pending|
 |15.4|P2|Partial, RSA-OAEP private unlock and rewrap|asymmetric, crypto, storage|C E|Verify RSA-4096, native ACLs and independent review|
 |15.5|P2|Partial, AVK1|factors, main|C E|Native picker and key-file-only recovery|
 |15.6|P2|Partial, password plus key file|factors|C E|No device combinations|
 |16|P4|Partial, five policies|records, main, ui/app|R E all five, privacy.test.js|Native session lock, full-duration exercise|
 |17|P4|Partial, guarded clipboard|main|E readback|Test Windows clipboard history and racing writers|
-|18|P5|Partial, raw and visual editing|ui/env, ui/app|T E|Record per profile, per-profile history and descriptions missing|
-|19|P5|Partial, lexical differences and selective merge|ui/env, ui/app|T|Required-variable rules missing|
-|20|P5|Partial, blank values and preview|ui/env|T|Review comments manually, no allowlist|
+|18|P5|Partial, raw and visual editing|studio, ui/env, ui/app|studio.test.js T E|Encrypted history and project filtering tested. Per-variable descriptions pending|
+|19|P5|Partial, lexical differences and selective merge|ui/env, ui/app|T|Presence checks added. Schema and batch conflict UI pending|
+|20|P5|Partial, blank values and preview|ui/env|T|Comment review opt-in. Approved value retention pending|
 |21|P6|Partial, explicit text references|links, ui/app|T|Manual link flows, dependency mapping missing|
 |22|P7|Partial, Ed25519 and RSA, private key import|ssh|T E Ed25519|Verify RSA and PEM. No passphrase management or associations|
 |23|P7|Absent, managed deployment|—|—|W ACL and backup tests required|
@@ -46,10 +46,10 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |36|P10|Partial, theme and behavior|main, ui/app|E|No localization, density or advanced preferences|
 |37|P11|Partial, IPC gates, CSP and sandbox preferences|main, preload, ui/index.html|E locked denial|Independent review, injection and production sandbox tests|
 |38|P11|Partial, snapshots and metadata scan|tests/bench, crypto|C B benchmark|No tail latency, cancellation or RSS tests|
-|39|P12|Blocked, Windows build configuration|package.json|Workflow unrun|W both binaries|
+|39|P12|Partial, Windows build configuration|package.json|Hosted CI|W both binaries|
 |40|P12|Partial, manual release strategy|BUILD-AND-RELEASE.md|—|Unsigned, no auto-update|
 |41|P11|Partial, unit, recovery and GUI|tests|C R T B E|W plus adverse cases|
-|42|P12|Partial, build-only workflow and scanner regression tests|.github/workflows/verify.yml|Local equivalents only|Run hosted CI, protect version tags|
+|42|P12|Partial, build-only workflow and scanner regression tests|.github/workflows/verify.yml|Hosted Linux and Windows tests|Run hosted CI, protect version tags|
 |43–44|P0–12|Partial, local increments|ROADMAP.md, Git history|Local suite|No phase PRs or full acceptance|
 |45|P11|Open, release acceptance|TESTING.md|E subset|All missing capabilities and W|
 |46|P12|Partial delivery report|IMPLEMENTATION-STATUS.md|Archive checks|Windows and external review blocked|

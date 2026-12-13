@@ -25,6 +25,7 @@ for (const action of [
   "copy",
   "reveal",
   "revealAll",
+  "environmentVersion",
   "template",
   "removeTemplate",
   "organize",
