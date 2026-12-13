@@ -2,7 +2,7 @@
 **Development build for fictional fixtures only. Final acceptance is open.** Auroras Technologies · auroras.ae
 
 ## Delivery state
-The original 22 commits were pushed to feature/offline-vault. The review branch is feature/environment-history. P1–P12 have open acceptance gates. No merge or production release is authorized.
+The original 22 commits were pushed to feature/offline-vault. The current review branch is feature/wallet-management, based on merged PR #4. P1–P12 have open acceptance gates. No merge or production release is authorized.
 
 ## Implemented and exercised
 Linux Electron with a sandbox-configured renderer, typed checks on selected JavaScript modules, a bounded authenticated snapshot store and a worker for password derivation. The packaged Playwright run exercised setup, password and combined-factor create and unlock, records, masking and reveal, clipboard readback, search, environment creation, Ed25519 generation, theme selection, preferences, Trusted Workspace, Quick Access routing and keyboard selection, encrypted backup and restore as a separate wallet, and locked IPC denial. Navigation for Quick Access was injected, and file dialogs were replaced with temporary test paths. Playwright launches Electron with test flags including no-sandbox in this environment. This does not verify OS sandbox enforcement.
@@ -26,7 +26,7 @@ Single sample per fixture using Node 24.22.3 in Linux. Encode includes JSON and 
 | attachment | 2796683 | 9.0 | 391.9 | 0.0 |
 
 ## Resume
-Read SECURITY.md and THREAT-MODEL.md. Fetch feature/environment-history from GitHub, then follow BUILD-AND-RELEASE.md. Keep changes on review branches.
+Read SECURITY.md and THREAT-MODEL.md. Check the latest merged main and open review branches on GitHub, then follow BUILD-AND-RELEASE.md. Keep changes on review branches.
 
 Continue with the open Windows authentication gates and P5–P9 gaps in the matrix. Implement native key deployment and privileged hosts changes only with Windows fixtures and ACL review. Complete P10–P11 Windows checks and run P12 through a Windows runner. Expected outputs if successful are dist/AurorasVault-Setup-x64.exe and dist/AurorasVault-Portable-x64.exe. The local Linux directory build is for testing on a compatible graphical Linux system only.
 
@@ -67,3 +67,10 @@ Resume this branch after feature/portable-wallets. P1 and P9 remain partial. The
 The overview and status bar display local inventory only. Manual Windows picker, real removable media, high DPI and assistive technology tests are pending. No independent recovery credential or external schedule was introduced.
 
 ![Recovery workspace with fictional data](recovery.png)
+
+## Wallet management on feature/wallet-management
+Base ab5d1b5 includes portable storage and recovery. P1 and P3 remain partial. The local 33-test suite, selected JavaScript type checks including wallets.js, lint and packaged Linux Electron tests passed. The desktop fixture exercised incorrect password rejection, duplication, lock and switch, locked create and import routes, and Maximum Privacy denial. The screenshot uses a temporary directory and synthetic wallet.
+
+![Wallet management with fictional data](wallets.png)
+
+Manual Windows device and authentication checks are pending. This increment does not move records between wallets or delete wallets. A full duplicate shares portable factors until the user changes them. Resume with ROADMAP.md and the numbered matrix.

@@ -18,3 +18,6 @@ Run tests/locations.test.js and the packaged desktop suite. For Windows, select 
 
 ## Recovery workspace
 The desktop test checks opt-in setup, dashboard routing, version inventory, password rejection, successful verification without new wallet files or access to locked operations, and explicit restore. On Windows, also test the real picker with canceled selection, unplugged media and historical portable key files. Confirm the status bar remains readable at high DPI and when collapsed. Check loading announcements with a screen reader and reduced motion.
+
+## Wallet management
+tests/wallets.test.js checks new key material, unchanged source records, preserved identifiers, independent audit, key derivation interrupted by locking, name checks and Maximum Privacy. tests/desktop.js exercises the title-bar wallet button, portable duplication, wrong credentials, locked denial, switching, creation and import routes. Manually repeat with a real Windows picker and removable storage, combined factors, RSA and account-enrolled wallets. Confirm the copy has no account enrollment and that changing its authentication leaves the original accessible.

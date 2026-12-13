@@ -13,3 +13,6 @@ Locked folder selection and automatic lock on missing storage have Linux coverag
 
 ## Recovery workspace checkpoint
 P1 now includes backup routing, visible local version counts and a persistent status bar. P9 adds read-only verification. Next validate real Windows dialogs and screen-reader behavior. Separate recovery factors still require a reviewed design. Continue P2 device-bound authentication and P3 wallet lifecycle work without weakening portable unlock.
+
+## Wallet management checkpoint
+P1 and P3 now support Wallets navigation, switching and duplication. Next address remaining navigation, native authentication review, wallet lifecycle and transfer. Cross-wallet subset transfers must validate every dependency and remap record and field IDs before writing. Deletion needs a clear policy for retained snapshots and Windows enrollment.

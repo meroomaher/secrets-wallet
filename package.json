@@ -11,7 +11,7 @@
     "start": "electron .",
     "pack:win": "electron-builder --win nsis portable --x64",
     "format": "prettier --write *.js ui tests scripts package.json",
-    "check": "tsc --allowJs --checkJs --noEmit --skipLibCheck --target es2024 --module commonjs records.js links.js crypto.js ssh.js derive.js storage.js factors.js",
+    "check": "tsc --allowJs --checkJs --noEmit --skipLibCheck --target es2024 --module commonjs records.js links.js crypto.js ssh.js derive.js storage.js factors.js wallets.js",
     "desktop": "node tests/desktop.js",
     "lint": "prettier --check *.js ui tests scripts package.json && node --check main.js && node --check ui/app.js && node --check preload.js"
   },

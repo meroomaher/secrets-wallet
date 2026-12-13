@@ -54,3 +54,8 @@ Use portable authentication for these wallets. Windows account enrollment is una
 Select **Open Backups after setup** or visit **Backups** in the sidebar. Use **Encrypted backup** to save a new file on a different device. Standard and High require confirmation with the wallet factors. Maximum Privacy blocks exports. The version count at the bottom covers local snapshots only and updates when wallet data refreshes.
 
 To test the copy, lock your wallet, choose **Import backup**, select the original authentication method and supply its factors. Choose **Verify backup only** and select the file. Verification clears the password field and leaves the wallet locked. To recover the contents, enter the original factors again and choose **Restore as new wallet**. Keep the original file until you have checked the restored records and attachments. Local snapshots can be restored through **Previous versions** on the unlock screen.
+
+## Switch or duplicate a wallet
+Select the active wallet name or **Wallets**. The active ID identifies this wallet on the unlock screen. Other wallets in this folder appear by ID to keep their names private. **Lock and switch** opens the locked screen with the destination selected. Supply its own factors. You can also lock and start setup or import.
+
+To make a separate working copy, enter a different name and choose **Create duplicate**. Confirm the current portable factors. Vault selects the new ID and keeps the original open. Switch to the copy before editing. The copy starts with the same factors and its own key. Windows account enrollment, earlier wallet snapshots and audit history stay with the original. The copy shares the storage device, so keep a separate backup.

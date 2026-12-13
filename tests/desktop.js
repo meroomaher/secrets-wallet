@@ -300,6 +300,13 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w.getByText("staging.example.test", { exact: true }).waitFor();
     await w.getByLabel("Privacy").selectOption({ index: 4 });
     await w.getByRole("heading", { name: "Wallet overview" }).waitFor();
+    assert(
+      (
+        await w.evaluate(() =>
+          window.vault.duplicateWallet({ name: "blocked" }),
+        )
+      ).error,
+    );
     await click("Orion staging");
     assert.equal(
       await w.getByRole("button", { name: "Copy", exact: true }).count(),
@@ -369,6 +376,68 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w.getByText("WALLET STORAGE", { exact: true }).waitFor();
     await click("Choose folder");
     await w.getByText("PORTABLE WALLET FOLDER", { exact: true }).waitFor();
+    await fill("Master password", pass);
+    await click("Unlock");
+    await travel.waitFor();
+    // Switch through a locked session.
+    assert(
+      (
+        await w.evaluate(() =>
+          window.vault.duplicateWallet({
+            name: "Rejected copy",
+            password: "incorrect fixture password",
+          }),
+        )
+      ).error,
+    );
+    assert.deepEqual(
+      fs.readdirSync(media).filter((x) => x.endsWith(".aurvault")),
+      ids,
+    );
+    await click("Travel fixture");
+    await fill("Name for duplicate", "Travel copy");
+    await click("Create duplicate");
+    await fill("Master password", pass);
+    await click("Continue");
+    await w.getByText(/Copy created and selected/).waitFor();
+    const selected = await w.getByLabel("Destination wallet ID").inputValue();
+    assert.notEqual(selected, ids[0].slice(0, -9));
+    assert(fs.existsSync(path.join(media, selected + ".aurvault")));
+    await w
+      .getByText(/Copy created and selected/)
+      .waitFor({ state: "hidden", timeout: 8000 });
+    await w.screenshot({ path: "wallets.png", fullPage: true });
+    await click("Lock and switch");
+    await w.getByLabel("Wallet ID", { exact: true }).waitFor();
+    assert.equal(
+      await w.getByLabel("Wallet ID", { exact: true }).inputValue(),
+      selected,
+    );
+    assert.equal(await travel.count(), 0);
+    assert(
+      (
+        await w.evaluate(() =>
+          window.vault.duplicateWallet({ name: "blocked" }),
+        )
+      ).error,
+    );
+    await fill("Master password", pass);
+    await click("Unlock");
+    await w.getByRole("button", { name: "Travel copy", exact: true }).waitFor();
+    await click("Wallets");
+    await click("Lock and import backup");
+    await w.getByRole("button", { name: "Verify backup only" }).waitFor();
+    await click("Unlock existing");
+    await w.getByLabel("Wallet ID", { exact: true }).selectOption(selected);
+    await fill("Master password", pass);
+    await click("Unlock");
+    await click("Wallets");
+    await click("Lock and create wallet");
+    await w.getByPlaceholder("Wallet name").waitFor();
+    await click("Unlock existing");
+    await w
+      .getByLabel("Wallet ID", { exact: true })
+      .selectOption(ids[0].slice(0, -9));
     await fill("Master password", pass);
     await click("Unlock");
     await travel.waitFor();
