@@ -50,6 +50,7 @@ const storage = require("./storage"),
 function sessionView() {
   return {
     ...r.view({ ...s.data, level: privacy.effective(s) }),
+    walletId: s.id,
     savedLevel: s.data.level,
     versions: historyStore.inventory(walletRoot(), s.id),
     temporary: s.temporary ?? null,
@@ -79,7 +80,9 @@ async function copy(value) {
   if (epoch !== token) await clear();
   else if (seconds) clearTimer = setTimeout(clear, seconds * 1000);
 }
-function lock(refresh = true) {
+let destination = null;
+function lock(refresh = true, target = null) {
+  destination = target;
   finishQuick(false);
   epoch++;
   s?.key.fill(0);
@@ -188,7 +191,14 @@ function output(bytes, plain, keyFile = false) {
 async function action(op, a) {
   check(a && Object.getPrototypeOf(a) === Object.prototype);
   if (op === "lock") {
-    lock();
+    const target =
+      s &&
+      (a.target === "create" ||
+        a.target === "restore" ||
+        (typeof a.target === "string" && /^[a-f0-9-]{36}$/.test(a.target)))
+        ? a.target
+        : null;
+    lock(true, target);
     return true;
   }
   if (s && privacy.expired(s, last, Date.now())) {
@@ -199,7 +209,11 @@ async function action(op, a) {
     if (s) last = Date.now();
     return true;
   }
-  if (op === "list") return list();
+  if (op === "list") {
+    const result = { ...list(), destination };
+    destination = null;
+    return result;
+  }
   if (op === "finishQuick") {
     check(typeof a.hide === "boolean");
     finishQuick(a.hide);
@@ -344,6 +358,18 @@ async function action(op, a) {
       live();
       return secret;
     };
+    if (op === "duplicateWallet") {
+      check(s.data.level !== 4);
+      const secret = await auth();
+      const result = await require("./wallets").duplicate(
+        s.data,
+        a.name,
+        secret,
+        live,
+        walletRoot,
+      );
+      return result;
+    }
     if (op === "accountEnroll") {
       check(accounts);
       await auth();

@@ -11,3 +11,7 @@ Encrypted profile revisions, project filtering, variable name search, structural
 - Added a Backups page, setup shortcut, local version summary and persistent wallet status.
 - Added locked verification of encrypted backups and separated it from explicit restoration.
 - Labeled startup progress for assistive technology and added reduced-motion-aware lighting.
+
+## Unreleased — wallet management
+- Added Wallets navigation and switching through the locked screen.
+- Added authenticated wallet duplication with independent keys and a fresh audit history.

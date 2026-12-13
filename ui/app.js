@@ -152,8 +152,14 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
     repeat = input("Confirm password", "", "password"),
     name = input("Wallet name"),
     profile = select(profiles, profiles[2]),
-    wallets = select(info.wallets, info.wallets[0]),
+    wallets = select(
+      info.wallets,
+      info.wallets.includes(info.destination)
+        ? info.destination
+        : info.wallets[0],
+    ),
     strength = el("p");
+  wallets.setAttribute("aria-label", "Wallet ID");
   const { method, generate } = factorsPicker(p, repeat);
   const demo = input("Include fictional data", "", "checkbox"),
     icon = select(["◇", "◈", "⬡", "✦"], "◇"),
@@ -512,6 +518,7 @@ function navigate(target) {
     "Hosts files",
     "Generators",
     "MANAGEMENT",
+    "Wallets",
     "Backups",
     "Security",
     "Settings",
@@ -577,7 +584,10 @@ function navigate(target) {
   const heading = row(
     toggle,
     el("span", data.icon || "◇"),
-    el("strong", data.name),
+    Object.assign(
+      button(data.name, () => navigate("Wallets")),
+      { title: "Manage or switch wallets", className: "active-wallet" },
+    ),
     profile,
     themes(),
     button("Lock", () => call("lock")),
@@ -600,10 +610,86 @@ function navigate(target) {
   else if (page === "Generators") generator();
   else if (["SSH configuration", "Hosts files"].includes(page))
     configuration(page === "Hosts files");
+  else if (page === "Wallets") walletManager();
   else if (page === "Backups") backups();
   else if (page === "Security") security();
   else if (page === "Overview") overview();
   else records(page);
+}
+function walletManager(preferred) {
+  const active = data.walletId;
+  const others = info.wallets.filter((id) => id !== active);
+  const picker = select(others, preferred || others[0]);
+  const copyName = input("Name for duplicate");
+  content.replaceChildren(
+    el("small", "MANAGEMENT  /  WALLETS"),
+    el("h1", "Wallets"),
+    box(
+      el("small", "ACTIVE WALLET"),
+      el("h2", data.name),
+      el("p", active),
+      el("p", info.location),
+      row(
+        button("Lock and create wallet", () =>
+          call("lock", { target: "create" }),
+        ),
+        button("Lock and import backup", () =>
+          call("lock", { target: "restore" }),
+        ),
+        button("Manage authentication", () => navigate("Security")),
+      ),
+    ),
+    box(
+      el("h2", "Switch wallet"),
+      el(
+        "p",
+        "Switching locks the current wallet. Other wallet names stay encrypted until unlock.",
+      ),
+      others.length
+        ? row(
+            label("Destination wallet ID", picker),
+            button(
+              "Lock and switch",
+              () => call("lock", { target: picker.value }),
+              true,
+            ),
+          )
+        : el("small", "No other wallets in this folder."),
+    ),
+    box(
+      el("h2", "Duplicate wallet"),
+      el(
+        "p",
+        "The copy uses a fresh encryption key and the same portable authentication factors. It includes trash, attachments and environment history. Windows enrollment, audit history and previous wallet versions stay here.",
+      ),
+      data.savedLevel === 4
+        ? el("strong", "Maximum Privacy blocks duplication.")
+        : row(
+            copyName,
+            button(
+              "Create duplicate",
+              async () => {
+                if (
+                  !copyName.value.trim() ||
+                  copyName.value.trim() === data.name
+                )
+                  return notify("Choose a different wallet name.");
+                const id = await authorized(
+                  "duplicateWallet",
+                  { name: copyName.value },
+                  0,
+                );
+                info = await call("list");
+                walletManager(id);
+                notify(
+                  "Copy created and selected. The original is still open.",
+                );
+              },
+              true,
+            ),
+          ),
+    ),
+  );
 }
 function versionStatus() {
   const versions = data.versions;
@@ -1736,7 +1822,11 @@ call("list")
   .then((result) => {
     info = result;
     theme();
-    welcome();
+    welcome(
+      ["create", "restore"].includes(info.destination)
+        ? info.destination
+        : undefined,
+    );
   })
   .catch(() => notify("Could not read wallets"));
 function configuration(hosts) {

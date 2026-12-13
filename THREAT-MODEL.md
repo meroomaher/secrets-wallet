@@ -16,3 +16,6 @@ Only a native directory picker can select an external wallet root, and only whil
 
 ## Recovery checks
 A filename and timestamp cannot prove integrity. Treat version lists as unverified inventory. Verify an external snapshot only while locked, with the original portable factors. Validate authenticated content without opening a session, writing a wallet or returning its fields. A successful check does not establish origin, freshness or continued availability.
+
+## Switching and duplicating wallets
+Switching must destroy the active session before another wallet can unlock. Carry only an opaque target ID or setup intent through the reload. Never expose locked titles. Duplication copies sensitive records, so require the original portable factors every time, deny Maximum Privacy, and check session validity again after derivation. A new random key separates the copies but anyone holding the shared factors can open both. Keep Windows enrollment and temporary trust out of the copy.

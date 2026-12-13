@@ -24,6 +24,7 @@ for (const action of [
   "restoreRecord",
   "purge",
   "duplicate",
+  "duplicateWallet",
   "copy",
   "reveal",
   "revealAll",

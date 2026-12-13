@@ -16,3 +16,8 @@ The main process holds one optional session-only root selected by native dialog 
 
 ## Recovery workspace
 The main process adds a summary of local pre-change versions to each session view. The summary includes a count and at most 30 timestamps, or null on a directory error. It refreshes on session updates. No backup paths or external backup ledger are stored. The locked verifyBackup IPC operation shares the native picker, size bounds, authenticated decoding and record validation with restore. It discards the decoded key and returns a boolean before the session or persistence path.
+
+## Wallet management
+The active name opens Wallets. Lock carries a single destination through renderer reload in main-process memory. The first list response consumes it. The renderer selects only IDs present in the active folder. Destination selection grants no authentication. Create and restore use the same locked setup paths as startup.
+
+wallets.js creates a validated snapshot under a new UUID and data key after main-process portable reauthentication. The original stays open. Record and field identifiers are scoped to each wallet, preserving local references. Only encrypted payload data is copied. Audit starts at wallet creation for compatibility with the existing event vocabulary. The main process checks the lock epoch again before synchronous atomic persistence.
