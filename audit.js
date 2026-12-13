@@ -15,7 +15,7 @@ const events = new Map(
     restoreRecord: "Record restored",
     purge: "Record removed",
     ssh: "SSH key saved",
-    rename: "Wallet renamed",
+    rename: "Wallet name or icon updated",
     template: "Template saved",
     removeTemplate: "Template removed",
     organize: "Records organized",

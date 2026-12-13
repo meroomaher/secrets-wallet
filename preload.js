@@ -5,6 +5,7 @@ const api = {
     ?.slice("--auroras-version=".length),
 };
 for (const action of [
+  "fitSetup",
   "list",
   "location",
   "accountEnroll",

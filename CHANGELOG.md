@@ -24,3 +24,8 @@ Encrypted profile revisions, project filtering, variable name search, structural
 ## Unreleased — startup and accessibility
 - Added a light theme logo, keyboard search shortcut and current page semantics.
 - Added storage retry while locked and derived the splash version from Electron.
+
+## Unreleased — compact desktop redesign
+- Fitted setup and unlock windows, original splash artwork and a 10px grid.
+- Added a local icon and color picker, rounded controls, gradient dividers and icon-based theme switching.
+- Replaced large variable cards with compact key/value rows and contextual actions.

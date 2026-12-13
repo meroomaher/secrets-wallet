@@ -27,3 +27,6 @@ The desktop test selects the server template, creates a record through Help, che
 
 ## Startup and accessibility
 The desktop suite checks the public version against Electron, both SVG loads, navigation landmark, current route, Ctrl+K focus and repeated storage checks after simulated removal and reconnection. On Windows check the splash at 150% and 200% display scaling, keyboard traversal, focus outlines, reduced motion, Narrator announcements and physical media reconnection. Do not infer full accessibility from DOM assertions.
+
+## Desktop redesign
+The Electron test checks setup height, palette and icon selection, existing wallet updates, theme buttons, 32px rows, duplicate, rename, remove and link actions. The core tests reject invalid badge names, extra attributes and palette values. Review wizard.png, picker.png, dashboard.png, light.png and studio.png. Manually check mixed-DPI monitors, touch targets, reduced motion, keyboard popover dismissal and narrator output on Windows.

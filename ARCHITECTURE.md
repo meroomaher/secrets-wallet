@@ -27,3 +27,8 @@ The renderer tracks up to 30 unique record IDs per unlocked session. Opening a l
 
 ## Startup and keyboard access
 Electron passes its public application version to the sandboxed preload at launch. Only the version string crosses the bridge. The renderer loads one of two allowlisted local SVG marks after reading the theme. Initialization failures present a retry action using the original list request. Retry does not change the selected root, credentials or lock state.
+
+## Desktop interface
+The locked renderer measures its current form and requests a 484 DIP content window. The main process validates the request, clamps its height to the display work area and refuses resizing from an unlocked session or Quick Access. Unlock expands the normal workspace. Artwork decodes locally before first visible initialization. There is no timer holding the splash open.
+
+The shell loads ui/desktop.css after the existing base styles. A static subset of Lucide icon nodes is built into ui/icons.js, with the license alongside it. Wallets can carry an encrypted optional badge name and palette index. Legacy symbol wallets remain readable. Variable and field actions use native popovers and inline 32px rows.

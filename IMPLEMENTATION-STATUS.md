@@ -82,3 +82,9 @@ P1 remains partial. Recent activity is deliberately scoped to a single unlock. T
 
 ## Startup and keyboard access
 Commit 31ba017 passed Linux and Windows push CI in run 49116627515. The subsequent startup increment passed 33 core tests, lint, selected module type checks and the packaged Linux desktop test. The fixture retried while the directory was absent, restored the same directory, retried again and returned to the locked wallet picker. Physical drive removal, Windows Narrator and high-DPI testing remain manual. See light.png for the refreshed light theme fixture.
+
+## Desktop redesign on feature/desktop-redesign
+Based on 8f70e75. Local validation passed 34 core tests, formatting and syntax checks, selected type checks and packaged Linux Electron. The desktop flow checked form fitting, searchable icons, existing wallet updates, theme controls, row height, contextual rename, link, duplicate and removal. Physical DPI changes, touch behavior, screen readers and visual review on Windows remain pending. See ICONS.md for the bundled set and USER-GUIDE.md for controls.
+
+![Fitted setup](wizard.png)
+![Wallet color and icon selection](picker.png)

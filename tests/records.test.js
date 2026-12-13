@@ -55,3 +55,16 @@ test("templates omit values and bulk changes reject stale selections atomically"
   a(!d.records[0].tags.includes("fail"));
   r.validate(d);
 });
+test("wallet icons accept only bundled paths and palette indexes", () => {
+  const opts = { name: "fixture", level: 2 };
+  const badge = { name: "folder", color: 7 };
+  a.deepEqual(r.initialize({ ...opts, badge }).badge, badge);
+  for (const invalid of [
+    null,
+    { ...badge, name: "../file" },
+    { ...badge, color: 8 },
+    { ...badge, color: "1" },
+    { ...badge, url: "external" },
+  ])
+    a.throws(() => r.initialize({ ...opts, badge: invalid }));
+});

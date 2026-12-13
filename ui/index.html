@@ -4,11 +4,14 @@
     http-equiv="Content-Security-Policy"
     content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'"
   /><title>Auroras Vault</title
-  ><link rel="stylesheet" href="style.css" />
+  ><link rel="stylesheet" href="style.css" /><link
+    rel="stylesheet"
+    href="desktop.css"
+  />
   <body>
     <main>
       <section aria-busy="true" class="splash">
-        <img src="logo.svg" width="80" alt="" />
+        <img src="splash.png" alt="" />
         <h1>Auroras Vault</h1>
         Your infrastructure. Your secrets. Your control.
         <p>Reading local wallets…</p>
@@ -17,6 +20,7 @@
       </section>
     </main>
     <footer role="status"></footer>
+    <script src="icons.js"></script>
     <script src="env.js"></script>
     <script src="config.js"></script>
     <script src="app.js"></script>

@@ -22,3 +22,6 @@ Recently Used, Import and Export, Help and About and dashboard shortcuts are now
 
 ## Startup and accessibility checkpoint
 Theme-specific marks, dynamic startup version, workspace keyboard access and storage retry are in place. P1 still needs native DPI, Narrator and installer branding validation. Carry P2 authentication review and P3 lifecycle work forward.
+
+## Compact desktop redesign
+Validate mixed-DPI resizing, keyboard and assistive technology behavior on Windows. Keep P1 installer art and advanced onboarding recovery open. Continue P2 and P3 gates from the matrix.

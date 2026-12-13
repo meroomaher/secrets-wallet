@@ -68,3 +68,8 @@ To make a separate working copy, enter a different name and choose **Create dupl
 **Help and About** lists shortcuts and marks conflicts. It works offline.
 
 Use **Ctrl+K** inside the workspace to focus search. This differs from **Ctrl+Alt+K**, which opens Quick Access globally. Keyboard users can also tab to **Skip to search** before the sidebar. After a drive disconnect, reconnect the same folder and choose **Retry storage**. Unlock again with your original factors.
+
+## Desktop controls
+Click the icon next to the wallet name during setup. Choose a color and search the outline icons. For an existing wallet open **Wallets**, choose an icon and select **Save icon**. The monitor, sun and moon buttons follow the system, light and dark themes respectively.
+
+In Environment Studio edit values in the table. Open the three dots to rename, link, reorder, duplicate or remove a variable. Press Enter to commit a rename or Escape to cancel it. Expand **Raw dotenv** for multiline editing and comments. Editing displays plaintext. Record fields use compact rows with direct reveal and copy actions where allowed.

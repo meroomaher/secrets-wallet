@@ -32,6 +32,20 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       await app.evaluate(({ app }) => app.getVersion()),
     );
     await fill("Wallet name", "Northern Lab");
+    await w.waitForFunction(
+      () =>
+        Math.abs(
+          innerHeight -
+            document.querySelector("section").getBoundingClientRect().height -
+            16,
+        ) < 3,
+    );
+    await w.screenshot({ path: "wizard.png" });
+    await click("Choose wallet icon");
+    await click("Pink");
+    await w.screenshot({ path: "picker.png" });
+    await fill("Search icons", "folder");
+    await click("folder");
     await click("Continue");
     await fill("Master password", pass);
     await fill("Confirm password", pass);
@@ -58,6 +72,14 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
         .getByPlaceholder("Search titles, tags and field names…")
         .evaluate((e) => e === document.activeElement),
     );
+    await w.locator('article span[data-tint="7"][title="folder"]').waitFor();
+    await click("Wallets");
+    await click("Choose wallet icon");
+    await click("Blue");
+    await click("database");
+    await click("Save icon");
+    await w.locator('article span[data-tint="5"][title="database"]').waitFor();
+    await click("Overview");
     await click("New server");
     assert.equal(
       await w.getByLabel("Template", { exact: true }).inputValue(),
@@ -123,6 +145,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await fill("Project / profile", "Atlas / development");
     await fill("Project", "Atlas");
     await fill("Required names", "ZONE, REGION");
+    await w.locator(".raw-editor summary").click();
     await fill("Raw dotenv", "ZONE=north # fixture comment");
     await w.getByText("Missing required variables · REGION").waitFor();
     await click("Preview example");
@@ -130,6 +153,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Save environment");
     await click("Atlas / development");
     await click("Edit environment");
+    await w.locator(".raw-editor summary").click();
     await fill("Raw dotenv", "ZONE=south");
     await click("Save environment");
     await click("Atlas / development");
@@ -146,7 +170,38 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       (await w.getByPlaceholder("Raw dotenv").inputValue()).includes("REGION="),
     );
     await w.evaluate(() => window.scrollTo(0, 0));
+    assert.equal(
+      await w
+        .locator(".variables .variable-row")
+        .first()
+        .evaluate((e) => e.offsetHeight),
+      32,
+    );
+    await click("Actions for REGION");
+    await click("Duplicate variable");
+    await click("Actions for REGION_COPY");
+    await click("Rename");
+    const editKey = w.locator(".variables input:not([readonly])");
+    await editKey.fill("REGION_EXTRA");
+    await editKey.press("Enter");
+    await click("Actions for REGION_EXTRA");
+    await click("Remove variable");
+    await click("Actions for REGION");
+    await click("Link field");
+    await click("Use reference");
+    assert(
+      (await w.getByPlaceholder("Raw dotenv").inputValue()).includes(
+        "REGION=@vault:",
+      ),
+    );
+    await w.getByLabel("Value for REGION", { exact: true }).fill("eu-west");
+    await w
+      .locator("footer")
+      .filter({ hasText: /./ })
+      .waitFor({ state: "hidden", timeout: 8000 });
+    await click("Actions for REGION");
     await w.screenshot({ path: "studio.png" });
+    await w.keyboard.press("Escape");
 
     await click("Save environment");
     await click("SSH keys");
@@ -155,7 +210,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Save key pair");
     await w.getByText("Lab machine").waitFor();
     await click("Overview");
-    await w.getByLabel("Theme").selectOption("dark");
+    await click("dark theme");
     await w.waitForFunction(
       () =>
         document.querySelector('aside img[src="logo.svg"]')?.naturalWidth > 0 &&
@@ -252,7 +307,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Continue");
     await click("Atlas staging");
     await w.getByText("synthetic", { exact: true }).waitFor();
-    await w.getByLabel("Theme").selectOption("light");
+    await click("light theme");
     await w.waitForFunction(
       () =>
         document.querySelector('aside img[src="logo-light.svg"]')
@@ -438,6 +493,14 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Lock");
     await click("Choose folder");
     await w.getByText("PORTABLE WALLET FOLDER", { exact: true }).waitFor();
+    await w.waitForFunction(
+      () =>
+        Math.abs(
+          innerHeight -
+            document.querySelector("section").getBoundingClientRect().height -
+            16,
+        ) < 3,
+    );
     await w.screenshot({ path: "portable.png" });
     await fill("Wallet name", "Travel fixture");
     await click("Continue");

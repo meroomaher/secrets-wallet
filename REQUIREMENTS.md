@@ -7,12 +7,12 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |02|P0|Partial, offline desktop|main|E|Disconnected Windows run|
 |03|P0|Partial, modular JS|ARCHITECTURE.md|npm run check|Split main and UI controllers further|
 |04|P0|Partial, documentation and commits|*.md|git bundle verify|Review against feature/offline-vault|
-|05|P1|Partial, light and dark SVG, ICO, themes|ui/logo.svg, ui/logo-light.svg, style.css|E|DPI and installer art|
-|06|P1|Partial, versioned startup, storage retry and reduced-motion splash|main, preload, ui/app, ui/index.html|E startup|Verify slow start and screen reader|
-|07|P1|Partial, guided setup with storage selection, fictional records, retention and backup routing|ui/app, records, locations|R E locations.test|Verify removable storage on Windows. Advanced recovery missing|
+|05|P1|Partial, light and dark SVG, ICO, grid, Lucide picker and theme toggle|ui/icons, desktop.css, ICONS.md|E|DPI and installer art|
+|06|P1|Partial, versioned startup, storage retry and generated splash artwork|main, preload, ui/app, ui/index.html|E startup|Verify slow start and screen reader|
+|07|P1|Partial, compact auto-sized setup with icon picker, storage selection, fictional records, retention and backup routing|ui/app, records, locations|R E locations.test|Verify removable storage on Windows. Advanced recovery missing|
 |08|P1|Partial, sidebar routes, help, transfer, recent activity and wallet switching|ui/app|E|Ctrl+K and route tested. Check high DPI and screen readers|
 |09|P3|Partial, managed and portable folders, rename, switch, duplicate and restore copy|main, wallets, ui/app, history, locations, storage|E B wallets.test locations.test storage.test|Move, delete and cross-wallet operations missing|
-|10|P3|Partial, dynamic fields, trash, files|records, ui/app|R B E|Test binary export and editing. Multiline masked editing pending|
+|10|P3|Partial, compact field rows, trash, files|records, ui/app|R B E|Test binary export and editing. Multiline masked editing pending|
 |11|P3|Partial, built-in and saved templates|ui/app|E generic|Verify all built-ins and removal|
 |12|P3|Partial, tags, collections, favorites and session recents|records, ui/app|R E|Slash paths, grid and bulk tag or move added. Bulk export missing|
 |13|P3|Partial, active-wallet metadata|ui/app|E title|Variable name search added. Optional value search missing|
@@ -25,7 +25,7 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |15.6|P2|Partial, password plus key file|factors|C E|No device combinations|
 |16|P4|Partial, five policies|records, main, ui/app|R E all five, privacy.test.js|Native session lock, full-duration exercise|
 |17|P4|Partial, guarded clipboard|main|E readback|Test Windows clipboard history and racing writers|
-|18|P5|Partial, raw and visual editing|studio, ui/env, ui/app|studio.test.js T E|Encrypted history and project filtering tested. Per-variable descriptions pending|
+|18|P5|Partial, collapsible raw editor and 32px variable rows with context menus|studio, ui/env, ui/app|studio.test.js T E|Encrypted history and project filtering tested. Per-variable descriptions pending|
 |19|P5|Partial, lexical differences and selective merge|ui/env, ui/app|T|Presence checks added. Schema and batch conflict UI pending|
 |20|P5|Partial, blank values and preview|ui/env|T|Comment review opt-in. Approved value retention pending|
 |21|P6|Partial, explicit text references|links, ui/app|T|Manual link flows, dependency mapping missing|
