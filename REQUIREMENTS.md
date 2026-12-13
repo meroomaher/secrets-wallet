@@ -8,10 +8,10 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |03|P0|Partial, modular JS|ARCHITECTURE.md|npm run check|Split main and UI controllers further|
 |04|P0|Partial, documentation and commits|*.md|git bundle verify|Review against feature/offline-vault|
 |05|P1|Partial, SVG, ICO, themes|ui/logo.svg, style.css|E|DPI, light mark, installer art|
-|06|P1|Partial, indeterminate loading|ui/index.html|E startup|Verify slow start and screen reader|
-|07|P1|Partial, guided setup with fictional records and version retention|ui/app, records|R E|Custom storage location and advanced recovery missing|
-|08|P1|Partial, collapsible sidebar and workspace|ui/app|E|Unified status bar and missing routes|
-|09|P3|Partial, managed wallets, rename, restore copy|main, history|E B|Move, delete and cross-wallet operations missing|
+|06|P1|Partial, labeled indeterminate loading and reduced-motion splash|ui/index.html|E startup|Verify slow start and screen reader|
+|07|P1|Partial, guided setup with storage selection, fictional records, retention and backup routing|ui/app, records, locations|R E locations.test|Verify removable storage on Windows. Advanced recovery missing|
+|08|P1|Partial, collapsible sidebar and wallet status bar|ui/app|E|Check high DPI and missing routes|
+|09|P3|Partial, managed and portable folders, rename, restore copy|main, history, locations, storage|E B locations.test storage.test|Move, delete and cross-wallet operations missing|
 |10|P3|Partial, dynamic fields, trash, files|records, ui/app|R B E|Test binary export and editing. Multiline masked editing pending|
 |11|P3|Partial, built-in and saved templates|ui/app|E generic|Verify all built-ins and removal|
 |12|P3|Partial, tags, collection label, favorites|records, ui/app|R|Slash paths, grid and bulk tag or move added. Bulk export missing|
@@ -35,8 +35,8 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |25|P8|Partial, hosts snapshot editing and diff|ui/config, ui/app|T|No elevation, system apply or DNS flush|
 |26|P6|Partial, password, UUID and encoded bytes|records|R|Missing passphrases, policy controls and connection builder|
 |27|P9|Partial, complete encrypted copies, JSON and field exports|main, crypto|E B|No selective merge, JSON input, CSV, ZIP or recipient encryption|
-|28|P9|Partial, pre-change versions and manual recovery|history, main|B E|No external scheduling or recovery wizard|
-|29|P1|Partial, dashboard counts, expiry and modified records|ui/app|E|No backup widget|
+|28|P9|Partial, version inventory, locked verification and restore|history, main|B E|External scheduling and recovery factors missing|
+|29|P1|Partial, dashboard counts, expiry, local versions and modified records|ui/app|E|Local versions shown. External backup tracking missing|
 |30|P4|Partial, local password review and change history|audit, ui/app|audit.test.js, E|Limited heuristic and history coverage, no key export reminders|
 |31|P10|Unverified, tray menu and three states|main, ui/*.png|E startup|W actual notification area|
 |32|P10|Partial, close choices and exit|main|E quit|W close and minimize paths|

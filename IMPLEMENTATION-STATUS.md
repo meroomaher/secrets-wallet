@@ -53,3 +53,17 @@ The original push reached GitHub. Run 49109155330 failed Windows formatting and 
 All 27 local core tests and the expanded Linux Electron workflow passed. The workflow edits a profile, checks required names, previews a sanitized example, restores earlier content, adds a variable and saves the result. The initial CI repair passed Ubuntu and both Windows test steps in run 49109436006. See Actions for the current packaging status.
 
 ![Environment Studio with fictional values](studio.png)
+
+## Portable storage increment on feature/portable-wallets
+Based on feature/environment-history. P1 and P3 remain partial. The Linux packaged desktop test created and reopened an external wallet, checked account enrollment denial, simulated folder removal by renaming the directory and returned to application data. The picker was stubbed. Physical USB removal and native Windows picker behavior remain unverified. A first run failed the concurrent writer test because the new sidecar guard also rejected SQLite's own temporary journal. Switching the empty lock transaction to memory journaling restored the lock test.
+
+![Portable folder setup with a temporary fixture](portable.png)
+
+Local validation passed 30 core tests, formatting and syntax checks, selected-module type checking, the tracked-file secret scan and the packaged Linux desktop flow.
+
+## Recovery workspace on feature/recovery-workspace
+Resume this branch after feature/portable-wallets. P1 and P9 remain partial. The prior commit c86a67b passed both hosted jobs in run 49111371401. The local suite now includes 31 passing tests, including version inventory on empty, oversized and inaccessible histories. Formatting, syntax, selected type checks and the packaged Linux Electron workflow passed with fictional records and stubbed file dialogs. Verification rejected a wrong password and accepted the original while keeping the wallet locked and the wallet file list unchanged. A separate restore recovered the fixture.
+
+The overview and status bar display local inventory only. Manual Windows picker, real removable media, high DPI and assistive technology tests are pending. No independent recovery credential or external schedule was introduced.
+
+![Recovery workspace with fictional data](recovery.png)

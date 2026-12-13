@@ -12,3 +12,9 @@ Run the commands in BUILD-AND-RELEASE.md. Unit and integration tests use synthet
 On Windows the desktop test requests enrollment through real Electron safeStorage. File and confirmation dialogs are substituted for fixtures. Manually check warnings, cancellation, unavailable storage, account isolation, Windows ACLs and local writer contention. Playwright does not establish sandbox enforcement.
 
 Run node scripts/scan.js against the tracked checkout. Unit tests cover isolated parser markers, secret patterns, redacted profile history, malformed assignments, required keys, example sanitization and visual edits. Desktop screenshots now include studio.png with fictional data only.
+
+## Storage selection
+Run tests/locations.test.js and the packaged desktop suite. For Windows, select a private NTFS directory via the real picker, cancel and retry, create and edit a synthetic wallet, check revisions on that volume and verify account enrollment is absent. Lock and eject, reconnect with another drive letter, reopen and verify the record. Confirm restart selects application data. Verify junction refusal and test disconnect on disposable media only.
+
+## Recovery workspace
+The desktop test checks opt-in setup, dashboard routing, version inventory, password rejection, successful verification without new wallet files or access to locked operations, and explicit restore. On Windows, also test the real picker with canceled selection, unplugged media and historical portable key files. Confirm the status bar remains readable at high DPI and when collapsed. Check loading announcements with a screen reader and reduced motion.

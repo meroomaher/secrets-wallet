@@ -2,6 +2,7 @@ const { contextBridge, ipcRenderer } = require("electron");
 const api = {};
 for (const action of [
   "list",
+  "location",
   "accountEnroll",
   "accountUnlock",
   "newKeyFile",
@@ -10,6 +11,7 @@ for (const action of [
   "unlock",
   "create",
   "restore",
+  "verifyBackup",
   "revision",
   "revisions",
   "retention",

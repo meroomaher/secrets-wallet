@@ -32,8 +32,14 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await fill("Master password", pass);
     await fill("Confirm password", pass);
     await click("Continue");
+    await w.getByLabel("Open Backups after setup").check();
     await click("Continue");
     await click("Create wallet");
+    await w
+      .locator(".wallet-status")
+      .getByText("Keep 3 · 0 local versions")
+      .waitFor();
+    await click("Overview");
     await click("New secret");
     await fill("Title", "Atlas staging");
     await w.getByLabel("Expiration date").fill("2024-01-01");
@@ -153,7 +159,11 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       await app.evaluate(({ clipboard }) => clipboard.readText()),
       "unrelated fixture",
     );
-    await click("Security");
+    await click("Overview");
+    await click("Manage backups");
+    await w.getByText("Latest local versions").waitFor();
+    await w.getByText("Copied", { exact: true }).waitFor({ state: "hidden" });
+    await w.screenshot({ path: "recovery.png" });
     await click("Encrypted backup");
     await fill("Master password", pass);
     await click("Continue");
@@ -183,8 +193,30 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w.getByText("synthetic", { exact: true }).waitFor();
     await click("Lock");
     await click("Import backup");
+    const beforeCheck = fs
+      .readdirSync(dir)
+      .filter((x) => x.endsWith(".aurvault"));
+    await fill("Master password", "wrong fictional pass");
+    await click("Verify backup only");
+    await w.getByText(/Verification failed/).waitFor();
     await fill("Master password", pass);
-    await click("Choose encrypted wallet");
+    await w.getByPlaceholder("Master password").press("Enter");
+    await click("Verify backup only");
+    await w.getByText(/Backup authenticated/).waitFor();
+    assert.deepEqual(
+      fs.readdirSync(dir).filter((x) => x.endsWith(".aurvault")),
+      beforeCheck,
+    );
+    assert(
+      (
+        await w.evaluate(() =>
+          window.vault.generate({ kind: "password", length: 16 }),
+        )
+      ).error,
+    );
+    assert.equal(await w.getByPlaceholder("Master password").inputValue(), "");
+    await fill("Master password", pass);
+    await click("Restore as new wallet");
     await click("Atlas staging");
     assert(!(await w.locator("body").innerText()).includes("synthetic"));
     await click("Lock");
@@ -303,6 +335,48 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       assert.equal(await w.getByText("Enroll Windows account").count(), 0);
       assert((await w.evaluate(() => window.vault.accountEnroll())).error);
     }
+    // Portable storage
+    assert(
+      (await w.evaluate(() => window.vault.location({ external: false })))
+        .error,
+    );
+    await app.evaluate(({ dialog }, folder) => {
+      dialog.showOpenDialogSync = (_, opts) =>
+        opts.properties.includes("openDirectory") ? [folder] : undefined;
+    }, files);
+    await click("Lock");
+    await click("Choose folder");
+    await w.getByText("PORTABLE WALLET FOLDER", { exact: true }).waitFor();
+    await w.screenshot({ path: "portable.png" });
+    await fill("Wallet name", "Travel fixture");
+    await click("Continue");
+    await fill("Master password", pass);
+    await fill("Confirm password", pass);
+    await click("Continue");
+    await click("Continue");
+    await click("Create wallet");
+    const travel = w.getByText("Travel fixture", { exact: true });
+    await travel.waitFor();
+    assert((await w.evaluate(() => window.vault.accountEnroll())).error);
+    const media = path.join(files, "Auroras Wallets");
+    const ids = fs.readdirSync(media).filter((x) => x.endsWith(".aurvault"));
+    assert.equal(ids.length, 1);
+    assert(
+      !fs.readFileSync(path.join(media, ids[0])).includes("Travel fixture"),
+    );
+    await click("Lock");
+    await click("Use application data");
+    await w.getByText("WALLET STORAGE", { exact: true }).waitFor();
+    await click("Choose folder");
+    await w.getByText("PORTABLE WALLET FOLDER", { exact: true }).waitFor();
+    await fill("Master password", pass);
+    await click("Unlock");
+    await travel.waitFor();
+    fs.renameSync(media, media + "-removed");
+    await w.getByText(/Storage unavailable/).waitFor();
+    assert.equal(await travel.count(), 0);
+    await click("Use application data");
+    await w.getByText("WALLET STORAGE", { exact: true }).waitFor();
     assert.deepEqual(failures, []);
     console.log("desktop passed");
   } finally {

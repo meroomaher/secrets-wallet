@@ -26,8 +26,13 @@ if (process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged) {
   fs.mkdirSync(dir, { recursive: true });
   app.setPath("userData", dir);
 }
-const root = app.getPath("userData"),
-  prefs = path.join(root, "preferences.json");
+const managed = app.getPath("userData"),
+  prefs = path.join(managed, "preferences.json");
+const locations = require("./locations");
+let external = null;
+function walletRoot() {
+  return external ? locations.verify(external) : managed;
+}
 let win,
   tray,
   s,
@@ -46,6 +51,7 @@ function sessionView() {
   return {
     ...r.view({ ...s.data, level: privacy.effective(s) }),
     savedLevel: s.data.level,
+    versions: historyStore.inventory(walletRoot(), s.id),
     temporary: s.temporary ?? null,
     policy: privacy.policy(s),
   };
@@ -85,28 +91,38 @@ function lock(refresh = true) {
   menu();
 }
 const { accountStore, support } = require("./account");
-const accounts = support(process.platform, process.env.PORTABLE_EXECUTABLE_DIR)
-  ? accountStore(root, safeStorage)
+const localAccounts = support(
+  process.platform,
+  process.env.PORTABLE_EXECUTABLE_DIR,
+)
+  ? accountStore(managed, safeStorage)
   : null;
 function list() {
+  let wallets = [],
+    unavailable = false;
+  try {
+    wallets = locations.wallets(walletRoot());
+  } catch {
+    unavailable = true;
+  }
   return {
     settings,
-    accountEnabled: !!(s && accounts?.exists(s.id)),
+    accountEnabled: !!(s && !external && localAccounts?.exists(s.id)),
     version: app.getVersion(),
     conflicts,
     windows:
       process.platform === "win32" && !process.env.PORTABLE_EXECUTABLE_DIR,
-    wallets: fs
-      .readdirSync(root)
-      .filter((x) => /^[a-f0-9-]{36}\.aurvault$/.test(x))
-      .map((x) => x.slice(0, -9)),
+    wallets,
+    external: !!external,
+    unavailable,
+    location: external?.root || "Application data",
   };
 }
 const audit = require("./audit");
 function persist(next, event, rewrap = false) {
   if (!rewrap) next = { ...next, data: audit.record(next.data, event) };
 
-  next.stamp = storage.save(root, next, s?.data.retention, rewrap);
+  next.stamp = storage.save(walletRoot(), next, s?.data.retention, rewrap);
   if (s && s.key !== next.key) s.key.fill(0);
   s = next;
   menu();
@@ -160,12 +176,9 @@ function output(bytes, plain, keyFile = false) {
     properties: ["showOverwriteConfirmation"],
   });
   if (!target) return false;
-  check(
-    !path
-      .resolve(target)
-      .toLowerCase()
-      .startsWith(path.resolve(root).toLowerCase() + path.sep),
-  );
+  const parent = fs.realpathSync.native(path.dirname(target));
+  for (const reserved of [managed, walletRoot()])
+    check(!locations.contains(fs.realpathSync.native(reserved), parent));
   check(!fs.existsSync(target));
   if (plain)
     fs.writeFileSync(target, bytes, { flag: "wx", mode: 0o600, flush: true });
@@ -197,6 +210,20 @@ async function action(op, a) {
   const token = epoch,
     live = () => check(token === epoch);
   try {
+    const accounts = external ? null : localAccounts;
+    if (op === "location") {
+      check(!s && typeof a.external === "boolean");
+      if (a.external) {
+        const selected = dialog.showOpenDialogSync(win, {
+          title: "Choose a private local folder for Auroras Wallets",
+          properties: ["openDirectory", "createDirectory"],
+        })?.[0];
+        if (!selected) return false;
+        live();
+        external = locations.select(selected, managed);
+      } else external = null;
+      return list();
+    }
     if (op === "settings") {
       check(s || a.startup === settings.startup);
       check(
@@ -261,21 +288,34 @@ async function action(op, a) {
           credential(a.method, a.password),
         );
       } else {
-        if (op === "revisions") return historyStore.list(root, a.id);
-        check(["unlock", "restore", "revision"].includes(op));
+        if (op === "revisions") return historyStore.list(walletRoot(), a.id);
+        check(["unlock", "restore", "revision", "verifyBackup"].includes(op));
         let file;
         if (op === "revision") {
-          check(historyStore.list(root, a.id).includes(a.revision));
-          file = path.join(historyStore.directory(root, a.id), a.revision);
+          check(historyStore.list(walletRoot(), a.id).includes(a.revision));
+          file = path.join(
+            historyStore.directory(walletRoot(), a.id),
+            a.revision,
+          );
         } else
-          file = op === "unlock" ? storage.walletPath(root, a.id) : select();
+          file =
+            op === "unlock" ? storage.walletPath(walletRoot(), a.id) : select();
         if (!file) return false;
+        check(fs.lstatSync(file).isFile());
         const bytes = v.read(file);
         const secret = credential(a.method, a.password);
         next = await v.decode(bytes, secret);
-        r.validate(next.data);
-        if (op === "restore" || op === "revision") {
+        try {
+          r.validate(next.data);
+          live();
+          if (op === "verifyBackup") return true;
+        } catch (error) {
           next.key.fill(0);
+          throw error;
+        } finally {
+          if (op !== "unlock") next.key.fill(0);
+        }
+        if (op === "restore" || op === "revision") {
           next = await v.create(next.data, secret);
         }
         if (op === "unlock") {
@@ -283,6 +323,7 @@ async function action(op, a) {
           next.id = a.id;
         }
       }
+      walletRoot();
       next.method = a.method || 0;
       live();
       last = Date.now();
@@ -324,7 +365,7 @@ async function action(op, a) {
       await auth();
       return {
         ...audit.inspect(s.data),
-        versions: historyStore.list(root, s.id).length,
+        versions: historyStore.list(walletRoot(), s.id).length,
       };
     }
     if (op === "timers") {
@@ -659,7 +700,7 @@ else {
     tray = null;
   });
   app.whenReady().then(() => {
-    fs.mkdirSync(root, { recursive: true });
+    fs.mkdirSync(managed, { recursive: true });
     try {
       settings = JSON.parse(v.read(prefs, 4096));
     } catch {}
@@ -735,6 +776,14 @@ else {
     for (const event of ["lock-screen", "suspend"])
       powerMonitor.on(event, () => lock());
     setInterval(() => {
+      if (s && external) {
+        try {
+          walletRoot();
+        } catch {
+          lock();
+          return;
+        }
+      }
       if (s && privacy.expired(s, last, Date.now())) lock();
     }, 1000);
     for (const [key, name] of Object.entries({
