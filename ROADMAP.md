@@ -25,3 +25,6 @@ Theme-specific marks, dynamic startup version, workspace keyboard access and sto
 
 ## Compact desktop redesign
 Validate mixed-DPI resizing, keyboard and assistive technology behavior on Windows. Keep P1 installer art and advanced onboarding recovery open. Continue P2 and P3 gates from the matrix.
+
+## Local build checkpoint
+Use local checks instead of Actions for new increments. Validate the Windows ZIP launcher on a Windows x64 machine. No hosted runs are needed for ordinary development.

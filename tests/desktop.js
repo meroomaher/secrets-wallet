@@ -13,7 +13,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       ...(process.env.HEADLESS
         ? ["--ozone-platform=headless", "--disable-gpu"]
         : []),
-      ...(process.env.AV_EXE ? [] : ["."]),
+      ...(process.env.AV_EXE ? [] : [path.resolve(__dirname, "..")]),
     ],
     timeout: 15000,
   });

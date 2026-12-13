@@ -29,3 +29,7 @@ Encrypted profile revisions, project filtering, variable name search, structural
 - Fitted setup and unlock windows, original splash artwork and a 10px grid.
 - Added a local icon and color picker, rounded controls, gradient dividers and icon-based theme switching.
 - Replaced large variable cards with compact key/value rows and contextual actions.
+
+## Unreleased — local development builds
+- Added a Windows double-click build launcher, local checks and SHA-256 output.
+- Changed the hosted workflow to manual dispatch on this branch.

@@ -30,3 +30,6 @@ The desktop suite checks the public version against Electron, both SVG loads, na
 
 ## Desktop redesign
 The Electron test checks setup height, palette and icon selection, existing wallet updates, theme buttons, 32px rows, duplicate, rename, remove and link actions. The core tests reject invalid badge names, extra attributes and palette values. Review wizard.png, picker.png, dashboard.png, light.png and studio.png. Manually check mixed-DPI monitors, touch targets, reduced motion, keyboard popover dismissal and narrator output on Windows.
+
+## Local build
+Use BUILD-AND-RELEASE.md. The local build stops on failed checks and isolates screenshots. Confirm on Windows x64 that the extracted ZIP builds from a path containing spaces, the two executables match SHA256SUMS.txt, and a failed check prevents packaging. Tests use a temporary user profile and replace the system clipboard.

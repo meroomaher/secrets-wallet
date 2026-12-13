@@ -46,10 +46,10 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |36|P10|Partial, theme and behavior|main, ui/app|E|No localization, density or advanced preferences|
 |37|P11|Partial, IPC gates, CSP and sandbox preferences|main, preload, ui/index.html|E locked denial|Independent review, injection and production sandbox tests|
 |38|P11|Partial, snapshots and metadata scan|tests/bench, crypto|C B benchmark|No tail latency, cancellation or RSS tests|
-|39|P12|Partial, Windows build configuration|package.json|Hosted CI|W both binaries|
+|39|P12|Partial, Windows local launcher and packaging|Build-Windows.cmd, scripts/build-local, package.json|local-build.test.js|W both binaries|
 |40|P12|Partial, manual release strategy|BUILD-AND-RELEASE.md|—|Unsigned, no auto-update|
 |41|P11|Partial, unit, recovery and GUI|tests|C R T B E|W plus adverse cases|
-|42|P12|Partial, build-only workflow and scanner regression tests|.github/workflows/verify.yml|Hosted Linux and Windows tests|Run hosted CI, protect version tags|
+|42|P12|Partial, manual-only hosted workflow and local builds|.github/workflows/verify.yml|Hosted Linux and Windows tests|Manual dispatch only on updated branches|
 |43–44|P0–12|Partial, local increments|ROADMAP.md, Git history|Local suite|No phase PRs or full acceptance|
 |45|P11|Open, release acceptance|TESTING.md|E subset|All missing capabilities and W|
 |46|P12|Partial delivery report|IMPLEMENTATION-STATUS.md|Archive checks|Windows and external review blocked|

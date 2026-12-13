@@ -88,3 +88,6 @@ Based on 8f70e75. Local validation passed 34 core tests, formatting and syntax c
 
 ![Fitted setup](wizard.png)
 ![Wallet color and icon selection](picker.png)
+
+## Local build on feature/local-build
+The desktop redesign is included. npm run build:local passed on Linux using the existing locked dependencies and Electron installation, with lint, selected type checks, 35 core tests, local source scan, isolated desktop test and Linux directory packaging. The Windows batch file, Windows packaging and installed executables require native validation. The branch uses manual-only Actions. Other refs may still trigger hosted workflows.
