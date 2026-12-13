@@ -634,7 +634,10 @@ function records(scope) {
   content.append(
     row(
       label("Category filter", byCategory),
-      label("Collection filter", byCollection),
+      label(
+        scope === "Environment Studio" ? "Project filter" : "Collection filter",
+        byCollection,
+      ),
       label("Order", order),
       label("Layout", display),
     ),
@@ -670,6 +673,7 @@ function records(scope) {
                     x.collection,
                     x.category,
                     x.tags,
+                    ...(x.variables || []),
                     ...x.fields.flatMap((f) => [f.key, f.file]),
                   ]
                     .join(" ")
@@ -761,11 +765,12 @@ function detail(r) {
     action("Move to trash", "trash"),
   );
   content.append(actions);
-  if (r.category === "Environment" && r.fields[0])
+  const dotenv = envField(r);
+  if (dotenv)
     actions.append(
       button("Edit environment", async () =>
         environment(
-          await authorized("reveal", { id: r.id, field: r.fields[0].id }),
+          await authorized("reveal", { id: r.id, field: dotenv.id }),
           r,
         ),
       ),
@@ -1005,38 +1010,127 @@ function importEnv() {
   const file = input("Choose dotenv file", "", "file");
   file.onchange = async () => {
     const f = file.files[0];
-    if (f && f.size <= 1000000) environment(await f.text());
-    else notify("Choose a file under 1 MB");
+    if (f && f.size <= 1000000) {
+      try {
+        const target = content,
+          source = new TextDecoder("utf-8", {
+            fatal: true,
+            ignoreBOM: true,
+          }).decode(await f.arrayBuffer());
+        if (target === content) environment(source);
+      } catch {
+        notify("Import requires UTF-8 text.");
+      }
+    } else notify("Choose a file under 1 MB");
   };
   file.click();
 }
+function envField(r) {
+  return (
+    r.category === "Environment" &&
+    r.fields.find((f) => f.key === "dotenv" && !f.file)
+  );
+}
 function environment(source, record) {
+  let ending = source.includes("\r\n") ? "\r\n" : "\n";
+  const project = input("Project", record?.collection);
+  const required = input("Required names", record?.required?.join(", "));
+  const comments = input("Keep reviewed comments", "", "checkbox");
+  const checks = el("div"),
+    historyPanel = el("div");
+  const sourceText = () => raw.value.replaceAll("\n", ending);
+  function diagnose() {
+    try {
+      const missing = missingVariables(
+        parseEnv(raw.value),
+        requiredKeys(required.value),
+      );
+      checks.textContent = missing.length
+        ? "Missing required variables · " + missing.join(", ")
+        : "";
+    } catch {
+      checks.textContent =
+        "Check syntax, duplicate variables and required names.";
+    }
+  }
+
   const title = input("Project / profile", record?.title),
     raw = input("Raw dotenv", source, "area"),
     visual = el("div"),
     preview = el("div");
+  const links = data.records
+    .filter((r) => !r.trash && r.category !== "Environment")
+    .flatMap((r) =>
+      r.fields
+        .filter((f) => !f.file)
+        .map((f) => ({
+          name: r.title + " / " + f.key,
+          token: "@vault:" + r.id + ":" + f.id,
+        })),
+    );
+  if (record?.versionList?.length) {
+    const versions = record.versionList;
+    const options = versions.map(
+      (x, i) => "Version " + (i + 1) + " · " + new Date(x.at).toLocaleString(),
+    );
+    const picker = select(options, options[0]);
+    historyPanel.append(
+      row(
+        label("Previous content", picker),
+        button("Load version into editor", async () => {
+          const value = await authorized("environmentVersion", {
+            id: record.id,
+            version: versions[picker.selectedIndex].id,
+          });
+          if (!raw.isConnected) return;
+          ending = value.includes("\r\n") ? "\r\n" : "\n";
+          raw.value = value;
+          render();
+          notify("Previous content loaded. Save to restore.");
+        }),
+      ),
+    );
+  }
+  const search = input("Filter variable names");
+  const add = input("New variable name");
+  function edit(op, key, name) {
+    try {
+      raw.value = editVariable(raw.value, op, key, name);
+      render();
+      return true;
+    } catch {
+      notify("Use a unique variable name and valid dotenv syntax.");
+      return false;
+    }
+  }
+  search.oninput = render;
+  required.oninput = diagnose;
+  comments.onchange = () => preview.replaceChildren();
   function render() {
+    diagnose();
     visual.replaceChildren();
     preview.replaceChildren();
     try {
       const doc = parseEnv(raw.value);
-      for (const x of doc.rows.filter((x) => x.key)) {
+      const all = doc.rows.filter((x) => x.key);
+      const vars = all.filter((x) =>
+        x.key.toLowerCase().includes(search.value.toLowerCase()),
+      );
+      if (vars.length > 200)
+        visual.append(
+          el(
+            "p",
+            "Visual controls cover the first 200 variables. All lines remain editable in raw text.",
+          ),
+        );
+      for (const x of vars.slice(0, 200)) {
         const value = input(x.key, x.value, "area");
         value.oninput = () => {
           x.value = value.value;
           raw.value = serializeEnv(doc);
+          diagnose();
           preview.replaceChildren();
         };
-        const links = data.records
-          .filter((r) => !r.trash && r.category !== "Environment")
-          .flatMap((r) =>
-            r.fields
-              .filter((f) => !f.file)
-              .map((f) => ({
-                name: r.title + " / " + f.key,
-                token: "@vault:" + r.id + ":" + f.id,
-              })),
-          );
         const link = button("Link field", () => {
           if (!links.length) return notify("Create a text field first");
           const choices = select(
@@ -1052,7 +1146,24 @@ function environment(source, record) {
             }),
           );
         });
-        visual.append(label(x.key, value), link);
+        const name = input("Variable name", x.key);
+        const tools = row(
+          name,
+          button("Rename", () => edit("rename", x.key, name.value)),
+          link,
+        );
+        if (x !== all[0])
+          tools.append(button("Move up", () => edit("up", x.key)));
+        tools.append(
+          button("Duplicate variable", () => {
+            let key = x.key + "_COPY";
+            const names = new Set(all.map((v) => v.key));
+            while (names.has(key)) key += "_";
+            edit("duplicate", x.key, key);
+          }),
+          button("Remove variable", () => edit("remove", x.key)),
+        );
+        visual.append(box(tools, value));
         if (
           x.value.startsWith("@vault:") &&
           !links.some((l) => l.token === x.value)
@@ -1066,22 +1177,27 @@ function environment(source, record) {
   raw.oninput = render;
   render();
   const save = async (example) => {
-    const doc = parseEnv(raw.value),
-      text = serializeEnv(doc, example);
+    const doc = parseEnv(sourceText()),
+      text = example ? exampleText(doc, comments.checked) : sourceText();
+    if (!title.value.trim()) return notify("Enter a profile name.");
     const old = example ? null : record;
     await mutate("save", {
       record: {
-        title: title.value + (example ? " .env.example" : ""),
         category: "Environment",
         tags: "",
         description: "",
-        collection: "",
         favorite: false,
         ...old,
-        fields: [
-          { id: old?.fields[0].id, key: "dotenv", value: text },
-          ...(old?.fields.slice(1) || []),
-        ],
+        title: title.value.trim() + (example ? " .env.example" : ""),
+        collection: project.value.trim(),
+        required: requiredKeys(required.value),
+        fields: old
+          ? old.fields.map((f) =>
+              f.id === envField(old).id
+                ? { id: f.id, key: "dotenv", value: text }
+                : f,
+            )
+          : [{ key: "dotenv", value: text }],
       },
     });
   };
@@ -1091,12 +1207,12 @@ function environment(source, record) {
         x.category === "Environment" &&
         !x.trash &&
         x.id !== record?.id &&
-        x.fields.length,
+        envField(x),
     );
     if (!others.length) return notify("Save a second environment first");
     const picker = select(
-      others.map((x) => x.title),
-      others[0].title,
+      others.map((x) => [x.collection, x.title].filter(Boolean).join(" / ")),
+      [others[0].collection, others[0].title].filter(Boolean).join(" / "),
     );
     preview.replaceChildren(
       picker,
@@ -1104,10 +1220,18 @@ function environment(source, record) {
         const other = others[picker.selectedIndex],
           incoming = await authorized("reveal", {
             id: other.id,
-            field: other.fields[0].id,
+            field: envField(other).id,
           });
         const doc = parseEnv(raw.value);
         preview.replaceChildren();
+        const missing = missingVariables(
+          parseEnv(incoming),
+          requiredKeys(required.value),
+        );
+        if (missing.length)
+          preview.append(
+            el("strong", "Incoming profile lacks · " + missing.join(", ")),
+          );
         for (const diff of compareEnv(raw.value, incoming)) {
           const line = row(diff.status, diff.key);
           if (diff.status !== "Unchanged")
@@ -1135,19 +1259,39 @@ function environment(source, record) {
   content.replaceChildren(
     el("h1", "Environment Studio"),
     el("p", "Editor shows plaintext. Review comments before sharing examples."),
-    title,
-    raw,
+    group(
+      "studio-meta",
+      label("Project", project),
+      label("Profile", title),
+      label("Required names, comma separated", required),
+    ),
+    checks,
+    historyPanel,
+    group("studio-source", label("Raw dotenv", raw)),
+    row("Keep reviewed comments", comments),
     row(
       button("Save environment", () => save(false), true),
       compare,
       button("Preview example", () =>
         preview.replaceChildren(
-          el("pre", serializeEnv(parseEnv(raw.value), true)),
+          el("pre", exampleText(parseEnv(sourceText()), comments.checked)),
           button("Save example", () => save(true)),
         ),
       ),
     ),
     preview,
+    el("h2", "Variables"),
+    row(
+      search,
+      add,
+      button("Add variable", () => {
+        if (edit("add", null, add.value)) {
+          add.value = "";
+          search.value = "";
+          render();
+        }
+      }),
+    ),
     visual,
   );
   if (data.level >= 2) {
@@ -1158,7 +1302,8 @@ function environment(source, record) {
         if (raw.isConnected) navigate("Environment Studio");
       }, 60000);
     };
-    raw.addEventListener("input", reset);
+    for (const field of [title, required, project, raw, search, add])
+      field.addEventListener("input", reset);
     visual.addEventListener("input", reset);
     reset();
   }
@@ -1576,6 +1721,18 @@ function configuration(hosts) {
     ),
     raw,
     preview,
+    el("h2", "Variables"),
+    row(
+      search,
+      add,
+      button("Add variable", () => {
+        if (edit("add", null, add.value)) {
+          add.value = "";
+          search.value = "";
+          render();
+        }
+      }),
+    ),
     visual,
   );
 }

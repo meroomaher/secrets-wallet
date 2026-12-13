@@ -39,3 +39,8 @@ Save as reusable template stores a category and text field names without values 
 In Security you can shorten idle, clipboard and reveal timers within each profile. A password or dedicated key is required. Temporary Trusted Workspace access lasts 5, 15 or 60 minutes or until lock. Expiry locks the wallet. Manual lock, suspend, Windows session lock and exit end temporary access. Unlock restores the saved policy. Selecting Trusted Workspace from the main profile selector persists the preference.
 
 The dashboard shows expired records and dates due within 30 days. Security → Review wallet locally checks nonempty fields named like password, passphrase, passwd or pwd. It flags values shorter than 12 characters and identical values across fields, excluding attachments and trash. It shows the local version count and latest 20 recorded changes.
+
+### Project and profile changes
+Use Project for a shared group such as Atlas and Profile for a name such as .env.staging. The project filter uses collection paths. Enter comma-separated required names to flag absent keys in this profile and in incoming comparisons. A present empty assignment counts as present. Filter variables, rename, duplicate, reorder or delete in the visual editor. It shows up to 200 matching assignments. Raw text covers the rest.
+
+Edit environment → Previous content → Load version into editor replaces the draft. Review and save to restore. Only the previous ten text revisions are retained. Project and required-name settings stay current. Link tokens resolve to current field values. Preview example removes all values and comments by default. Keep reviewed comments only after inspecting them for sensitive material.

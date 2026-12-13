@@ -1,3 +1,4 @@
+const studio = require("./studio");
 const { check } = require("./crypto");
 const { randomUUID, randomInt, randomBytes } = require("crypto");
 const privacy = require("./privacy");
@@ -61,6 +62,7 @@ function validate(d) {
         typeof r.trash === "boolean",
     );
     text(r.description, 4096);
+    studio.validate(r);
     if (r.expires !== undefined && r.expires !== "") {
       check(
         /^\d{4}-\d{2}-\d{2}$/.test(text(r.expires)) &&
@@ -82,8 +84,10 @@ function validate(d) {
 function view(d) {
   return {
     ...d,
-    records: d.records.map((r) => ({
+    records: d.records.map(({ versions, ...r }) => ({
       ...r,
+      versionList: versions?.map(({ id, at }) => ({ id, at })),
+      variables: studio.names(r),
       fields: r.fields.map(({ value, ...f }) =>
         d.level < 2 && !f.file ? { ...f, value } : f,
       ),
@@ -117,6 +121,9 @@ function update(d, r) {
     fields,
   };
   check(!r.id || old);
+  if (r.required !== undefined) entry.required = r.required;
+  studio.capture(old, entry);
+  studio.validate(entry);
   if (old) Object.assign(old, entry);
   else d.records.unshift(entry);
   return entry;

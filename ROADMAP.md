@@ -4,3 +4,6 @@ Each increment requires runnable tests, manual UI review, security review and ma
 
 ## Continuation checkpoint
 Carry native account verification, hardware-backed PIN protection and Hello forward as P2 gates. The next portable increment should address P5 profile history, project organization, example comment review and required-variable diagnostics. Re-run encrypted import and locked-state tests after every format or policy change.
+
+## P5 checkpoint
+Profile history, collection-backed projects, visual variable controls, comment review and required-name diagnostics added. Next address profile-specific descriptions and classification, approved example values and batch conflict selection. Continue Windows manual validation independently.

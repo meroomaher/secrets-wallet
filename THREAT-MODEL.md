@@ -7,3 +7,6 @@ Use a dedicated authorization key supplied through a native picker. A stolen une
 
 ## Windows account shortcut
 An optional local OS-protected copy of a wallet key allows any process acting as the signed-in Windows user to access that wallet. This weakens isolation from same-account programs. Require explicit enrollment and portable authentication, prohibit portable registration and continue to require portable factors for reauthentication. Bind the protected material to the wallet UUID, factor mode and current header. Revoking local access should rotate the data key, because deletion cannot invalidate copied key material. Preserve independent portable recovery. Windows Hello and PIN verification are separate designs.
+
+## Environment history
+Past dotenv text is as sensitive as current content. Retain only a bounded number of prior versions inside the encrypted snapshot. Never return old text through search, normal views or metadata. Require a live authorized session and current record identity for a history read. Old links refer to present wallet fields. Examples must remove all values and require review of retained comments, which can also contain credentials.
