@@ -11,6 +11,7 @@ const {
   Menu,
   globalShortcut,
   nativeImage,
+  screen,
 } = require("electron");
 const path = require("path"),
   fs = require("fs"),
@@ -204,6 +205,18 @@ async function action(op, a) {
   if (s && privacy.expired(s, last, Date.now())) {
     lock();
     throw Error();
+  }
+  if (op === "fitSetup") {
+    if (s || quick) return false;
+    check(Number.isSafeInteger(a.height) && a.height > 0 && a.height <= 8192);
+    if (win.isMaximized()) win.unmaximize();
+    win.setMinimumSize(420, 300);
+    const area = screen.getDisplayMatching(win.getBounds()).workArea;
+    const height = Math.min(a.height, area.height - 66);
+    win.setContentSize(484, Math.max(300, height));
+    win.center();
+    compact = true;
+    return true;
   }
   if (op === "activity") {
     if (s) last = Date.now();
@@ -561,6 +574,7 @@ async function action(op, a) {
       case "rename":
         check(r.text(a.name).trim());
         d.name = a.name;
+        if (a.badge !== undefined) d.badge = a.badge;
         break;
       case "save":
         r.update(d, a.record);
@@ -660,7 +674,15 @@ const routes = [
   "Generators",
   "Settings",
 ];
+let compact = true;
 function menu() {
+  if (s && compact) {
+    compact = false;
+    const area = screen.getDisplayMatching(win.getBounds()).workArea;
+    win.setMinimumSize(820, 620);
+    win.setSize(Math.min(1160, area.width), Math.min(790, area.height));
+    win.center();
+  }
   if (!tray) return;
   const state = !s
     ? "Locked"
@@ -738,9 +760,17 @@ else {
       cb({
         cancel: ![
           url,
-          ...["logo.svg", "env.js", "config.js", "app.js", "style.css"].map(
-            (x) => new URL(x, url).href,
-          ),
+          ...[
+            "splash.png",
+            "icons.js",
+            "desktop.css",
+            "logo.svg",
+            "logo-light.svg",
+            "env.js",
+            "config.js",
+            "app.js",
+            "style.css",
+          ].map((x) => new URL(x, url).href),
         ].includes(details.url),
       }),
     );
@@ -748,10 +778,12 @@ else {
       path.join(__dirname, "ui", "icon.png"),
     );
     win = new BrowserWindow({
-      width: 1160,
-      height: 790,
-      minWidth: 820,
-      minHeight: 620,
+      width: 484,
+      height: 460,
+      useContentSize: true,
+      minWidth: 420,
+      minHeight: 300,
+      backgroundColor: "#150c26",
       icon,
       show: !process.argv.includes("--tray"),
       webPreferences: {
@@ -759,6 +791,7 @@ else {
         nodeIntegration: false,
         contextIsolation: true,
         devTools: !app.isPackaged,
+        additionalArguments: ["--auroras-version=" + app.getVersion()],
         preload: path.join(__dirname, "preload.js"),
       },
     });

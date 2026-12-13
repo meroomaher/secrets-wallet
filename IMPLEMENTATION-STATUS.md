@@ -2,7 +2,7 @@
 **Development build for fictional fixtures only. Final acceptance is open.** Auroras Technologies · auroras.ae
 
 ## Delivery state
-The original 22 commits were pushed to feature/offline-vault. The current review branch is feature/wallet-management, based on merged PR #4. P1–P12 have open acceptance gates. No merge or production release is authorized.
+The original 22 commits were pushed to feature/offline-vault. The startup accessibility branch builds on feature/workspace-navigation (PR #6). P1–P12 have open acceptance gates. No merge or production release is authorized.
 
 ## Implemented and exercised
 Linux Electron with a sandbox-configured renderer, typed checks on selected JavaScript modules, a bounded authenticated snapshot store and a worker for password derivation. The packaged Playwright run exercised setup, password and combined-factor create and unlock, records, masking and reveal, clipboard readback, search, environment creation, Ed25519 generation, theme selection, preferences, Trusted Workspace, Quick Access routing and keyboard selection, encrypted backup and restore as a separate wallet, and locked IPC denial. Navigation for Quick Access was injected, and file dialogs were replaced with temporary test paths. Playwright launches Electron with test flags including no-sandbox in this environment. This does not verify OS sandbox enforcement.
@@ -74,3 +74,20 @@ Base ab5d1b5 includes portable storage and recovery. P1 and P3 remain partial. T
 ![Wallet management with fictional data](wallets.png)
 
 Manual Windows device and authentication checks are pending. This increment does not move records between wallets or delete wallets. A full duplicate shares portable factors until the user changes them. Resume with ROADMAP.md and the numbered matrix.
+
+## Workspace navigation on feature/workspace-navigation
+The merged base e67891c matched the wallet management checkout. The 33 core tests passed before and after the changes. The first desktop run exposed an incorrect return to Help after saving a record. The second run expected an overview record while still on the transfer page. Routing new records through the creation screen and explicitly returning to Overview in the privacy test fixed these failures. The packaged Linux desktop workflow then passed, including alternate-password encrypted export and verification, session activity clearing and Maximum Privacy controls.
+
+P1 remains partial. Recent activity is deliberately scoped to a single unlock. The transfer page reuses full-wallet operations. JSON import, selective merging, release licensing, native accessibility review and P2 device protection remain open. Continue from ROADMAP.md and REQUIREMENTS.md.
+
+## Startup and keyboard access
+Commit 31ba017 passed Linux and Windows push CI in run 49116627515. The subsequent startup increment passed 33 core tests, lint, selected module type checks and the packaged Linux desktop test. The fixture retried while the directory was absent, restored the same directory, retried again and returned to the locked wallet picker. Physical drive removal, Windows Narrator and high-DPI testing remain manual. See light.png for the refreshed light theme fixture.
+
+## Desktop redesign on feature/desktop-redesign
+Based on 8f70e75. Local validation passed 34 core tests, formatting and syntax checks, selected type checks and packaged Linux Electron. The desktop flow checked form fitting, searchable icons, existing wallet updates, theme controls, row height, contextual rename, link, duplicate and removal. Physical DPI changes, touch behavior, screen readers and visual review on Windows remain pending. See ICONS.md for the bundled set and USER-GUIDE.md for controls.
+
+![Fitted setup](wizard.png)
+![Wallet color and icon selection](picker.png)
+
+## Local build on feature/local-build
+The desktop redesign is included. npm run build:local passed on Linux using the existing locked dependencies and Electron installation, with lint, selected type checks, 35 core tests, local source scan, isolated desktop test and Linux directory packaging. The Windows batch file, Windows packaging and installed executables require native validation. The branch uses manual-only Actions. Other refs may still trigger hosted workflows.

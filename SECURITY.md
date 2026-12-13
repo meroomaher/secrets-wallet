@@ -26,3 +26,7 @@ Use trusted private local filesystems with reliable locking and atomic rename. A
 Verification authenticates ciphertext and checks the supported wallet schema at the time of reading. Local version counts are directory observations only. A valid older backup can still contain revoked secrets. Use trusted media and verify the intended version before recovery. Verification creates no session and cannot reset or recover lost factors. Decrypted JavaScript objects remain subject to garbage collection.
 
 Wallet duplication requires portable reauthentication even during Trusted Workspace. A saved Maximum Privacy profile blocks duplication even if temporary trust is active. The copy retains the saved privacy profile, trash, attachments and environment history. It has independent encryption material but initially shares the original factors. Change authentication in the copy to separate access. Changes and revocation in one wallet never affect the other.
+
+Recent activity lives in the unlocked renderer. Clearing it removes the in-app list without changing records, modification dates, audit history or clipboard contents. Locking reloads the renderer. Neither action guarantees erasure of memory copies or operating system history.
+
+Wallet badges use a fixed icon list and eight numeric colors. No wallet-supplied SVG, CSS or URL is evaluated. Only bundled geometry is constructed with the SVG DOM API. The startup flag in session storage is a constant and contains no wallet identifier. Locked window fitting accepts only bounded numeric height requests.

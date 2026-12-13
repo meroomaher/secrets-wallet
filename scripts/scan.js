@@ -10,10 +10,25 @@ function suspicious(source) {
     content,
   );
 }
+// GitHub source archives have no .git directory. Check local source and assets
+// without descending into installed packages, build artifacts or symlinks.
+function sourceFiles(dir) {
+  const files = [];
+  for (const item of fs.readdirSync(dir, { withFileTypes: true })) {
+    if ([".git", "node_modules", "dist"].includes(item.name)) continue;
+    const name = require("node:path").join(dir, item.name);
+    if (item.isSymbolicLink()) throw Error("Unexpected source symlink");
+    if (item.isDirectory()) files.push(...sourceFiles(name));
+    else if (item.isFile()) files.push(name);
+  }
+  return files;
+}
 if (require.main === module) {
-  const files = execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
-    .split("\0")
-    .filter(Boolean);
+  const files = process.argv.includes("--source")
+    ? sourceFiles(".")
+    : execFileSync("git", ["ls-files", "-z"], { encoding: "utf8" })
+        .split("\0")
+        .filter(Boolean);
   for (const file of files) {
     if (suspicious(fs.readFileSync(file, "latin1"))) {
       console.error("Potential secret in tracked file", JSON.stringify(file));
@@ -21,4 +36,4 @@ if (require.main === module) {
     }
   }
 }
-module.exports = { suspicious };
+module.exports = { suspicious, sourceFiles };

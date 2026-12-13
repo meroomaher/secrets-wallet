@@ -19,3 +19,6 @@ A filename and timestamp cannot prove integrity. Treat version lists as unverifi
 
 ## Switching and duplicating wallets
 Switching must destroy the active session before another wallet can unlock. Carry only an opaque target ID or setup intent through the reload. Never expose locked titles. Duplication copies sensitive records, so require the original portable factors every time, deny Maximum Privacy, and check session validity again after derivation. A new random key separates the copies but anyone holding the shared factors can open both. Keep Windows enrollment and temporary trust out of the copy.
+
+## Recent activity
+Recent access can expose work patterns. Store only a bounded list of record IDs in the unlocked renderer, never field contents, search text or timestamps. Resolve against the current live records and discard on renderer reload at lock. Keep import and export on the same authenticated main-process paths as Security.

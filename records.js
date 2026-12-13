@@ -26,6 +26,15 @@ function validate(d) {
   text(d.name);
   if (d.audit !== undefined) require("./audit").validate(d.audit);
   if (d.icon !== undefined) check(["◇", "◈", "⬡", "✦"].includes(d.icon));
+  if (d.badge !== undefined)
+    check(
+      d.badge &&
+        require("./ui/icons").includes(d.badge.name) &&
+        Number.isInteger(d.badge.color) &&
+        d.badge.color >= 0 &&
+        d.badge.color < 8 &&
+        Object.keys(d.badge).length === 2,
+    );
   level(d.level);
   if (d.timers !== undefined) {
     check(d.timers && typeof d.timers === "object" && !Array.isArray(d.timers));
@@ -141,12 +150,20 @@ function generate(kind, length) {
 function initialize({
   name,
   icon = "◇",
+  badge = undefined,
   level: privacy,
   retention = 0,
   demo = false,
 }) {
   check(text(name).trim() && typeof demo === "boolean");
-  const d = { name, icon, level: privacy, retention, records: [] };
+  const d = {
+    name,
+    icon,
+    level: privacy,
+    retention,
+    records: [],
+    ...(badge === undefined ? {} : { badge }),
+  };
   if (demo) {
     for (const [title, category, key, value] of [
       ["Orion staging", "Linux server", "Hostname", "staging.example.test"],

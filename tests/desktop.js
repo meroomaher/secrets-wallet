@@ -13,7 +13,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       ...(process.env.HEADLESS
         ? ["--ozone-platform=headless", "--disable-gpu"]
         : []),
-      ...(process.env.AV_EXE ? [] : ["."]),
+      ...(process.env.AV_EXE ? [] : [path.resolve(__dirname, "..")]),
     ],
     timeout: 15000,
   });
@@ -27,7 +27,25 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     const fill = (name, value) =>
       w.getByPlaceholder(name, { exact: true }).first().fill(value);
     const pass = "fictional disposable fixture";
+    assert.equal(
+      await w.evaluate(() => window.vault.version),
+      await app.evaluate(({ app }) => app.getVersion()),
+    );
     await fill("Wallet name", "Northern Lab");
+    await w.waitForFunction(
+      () =>
+        Math.abs(
+          innerHeight -
+            document.querySelector("section").getBoundingClientRect().height -
+            16,
+        ) < 3,
+    );
+    await w.screenshot({ path: "wizard.png" });
+    await click("Choose wallet icon");
+    await click("Pink");
+    await w.screenshot({ path: "picker.png" });
+    await fill("Search icons", "folder");
+    await click("folder");
     await click("Continue");
     await fill("Master password", pass);
     await fill("Confirm password", pass);
@@ -40,7 +58,37 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       .getByText("Keep 3 · 0 local versions")
       .waitFor();
     await click("Overview");
-    await click("New secret");
+    await w
+      .getByRole("navigation", { name: "Workspace" })
+      .getByRole("button", { name: "Overview", exact: true })
+      .waitFor();
+    assert.equal(
+      await w.locator('[aria-current="page"]').innerText(),
+      "Overview",
+    );
+    await w.keyboard.press("Control+k");
+    assert(
+      await w
+        .getByPlaceholder("Search titles, tags and field names…")
+        .evaluate((e) => e === document.activeElement),
+    );
+    await w.locator('article span[data-tint="7"][title="folder"]').waitFor();
+    await click("Wallets");
+    await click("Choose wallet icon");
+    await click("Blue");
+    await click("database");
+    await click("Save icon");
+    await w.locator('article span[data-tint="5"][title="database"]').waitFor();
+    await click("Overview");
+    await click("New server");
+    assert.equal(
+      await w.getByLabel("Template", { exact: true }).inputValue(),
+      "Linux server",
+    );
+    await click("Cancel");
+    await click("Help and About");
+    await w.getByText("Ctrl+Shift+L", { exact: true }).waitFor();
+    await click("Create a record");
     await fill("Title", "Atlas staging");
     await w.getByLabel("Expiration date").fill("2024-01-01");
     await fill("Value", "synthetic");
@@ -59,6 +107,16 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       await app.evaluate(({ clipboard }) => clipboard.readText()),
       "synthetic",
     );
+    await click("Recently Used");
+    assert.equal(
+      await w
+        .getByRole("button", { name: "Atlas staging", exact: true })
+        .count(),
+      1,
+    );
+    assert.equal(await w.getByText("synthetic", { exact: true }).count(), 0);
+    await click("Clear recent activity");
+    await w.getByText("No recent activity").waitFor();
     await fill("Search titles, tags and field names…", "Atlas");
     await click("Atlas staging");
     await w.getByText("Save as reusable template").click();
@@ -87,6 +145,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await fill("Project / profile", "Atlas / development");
     await fill("Project", "Atlas");
     await fill("Required names", "ZONE, REGION");
+    await w.locator(".raw-editor summary").click();
     await fill("Raw dotenv", "ZONE=north # fixture comment");
     await w.getByText("Missing required variables · REGION").waitFor();
     await click("Preview example");
@@ -94,6 +153,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Save environment");
     await click("Atlas / development");
     await click("Edit environment");
+    await w.locator(".raw-editor summary").click();
     await fill("Raw dotenv", "ZONE=south");
     await click("Save environment");
     await click("Atlas / development");
@@ -110,7 +170,38 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       (await w.getByPlaceholder("Raw dotenv").inputValue()).includes("REGION="),
     );
     await w.evaluate(() => window.scrollTo(0, 0));
+    assert.equal(
+      await w
+        .locator(".variables .variable-row")
+        .first()
+        .evaluate((e) => e.offsetHeight),
+      32,
+    );
+    await click("Actions for REGION");
+    await click("Duplicate variable");
+    await click("Actions for REGION_COPY");
+    await click("Rename");
+    const editKey = w.locator(".variables input:not([readonly])");
+    await editKey.fill("REGION_EXTRA");
+    await editKey.press("Enter");
+    await click("Actions for REGION_EXTRA");
+    await click("Remove variable");
+    await click("Actions for REGION");
+    await click("Link field");
+    await click("Use reference");
+    assert(
+      (await w.getByPlaceholder("Raw dotenv").inputValue()).includes(
+        "REGION=@vault:",
+      ),
+    );
+    await w.getByLabel("Value for REGION", { exact: true }).fill("eu-west");
+    await w
+      .locator("footer")
+      .filter({ hasText: /./ })
+      .waitFor({ state: "hidden", timeout: 8000 });
+    await click("Actions for REGION");
     await w.screenshot({ path: "studio.png" });
+    await w.keyboard.press("Escape");
 
     await click("Save environment");
     await click("SSH keys");
@@ -119,10 +210,43 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Save key pair");
     await w.getByText("Lab machine").waitFor();
     await click("Overview");
-    await w.getByLabel("Theme").selectOption("dark");
+    await click("dark theme");
+    await w.waitForFunction(
+      () =>
+        document.querySelector('aside img[src="logo.svg"]')?.naturalWidth > 0 &&
+        !document.documentElement.classList.contains("light"),
+    );
     await w.getByText("Expired or due within 30 days").waitFor();
     await w.getByText("Copied", { exact: true }).waitFor({ state: "hidden" });
+    await w
+      .locator("footer")
+      .filter({ hasText: /./ })
+      .waitFor({ state: "hidden", timeout: 8000 });
     await w.screenshot({ path: "dashboard.png" });
+    await w.getByText(/1 named environment project$/).waitFor();
+    await click("Import and Export");
+    const exported = path.join(files, "export.aurvault");
+    await app.evaluate(({ dialog }, file) => {
+      dialog.showSaveDialogSync = () => file;
+    }, exported);
+    await fill("Export password", "fictional alternate passphrase");
+    await fill("Confirm export password", "fictional alternate passphrase");
+    await click("Export encrypted copy");
+    await fill("Master password", pass);
+    await click("Continue");
+    await w.getByText("Encrypted export saved").waitFor();
+    const encrypted = fs.readFileSync(exported);
+    assert(!encrypted.includes("Atlas staging"));
+    const decoded = await require("../crypto").decode(
+      encrypted,
+      "fictional alternate passphrase",
+    );
+    assert(decoded.data.records.some((x) => x.title === "Atlas staging"));
+    decoded.key.fill(0);
+    assert.equal(
+      await w.getByPlaceholder("Export password", { exact: true }).inputValue(),
+      "",
+    );
     await app.evaluate(({ dialog }, backup) => {
       dialog.showSaveDialogSync = () => backup;
       dialog.showOpenDialogSync = () => [backup];
@@ -147,6 +271,9 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Lock");
     await fill("Master password", pass);
     await click("Unlock");
+    await click("Recently Used");
+    await w.getByText("No recent activity").waitFor();
+    await click("Browse records");
     await click("Atlas staging");
     assert.equal(await w.getByText("synthetic", { exact: true }).count(), 0);
     await click("Copy");
@@ -180,7 +307,12 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Continue");
     await click("Atlas staging");
     await w.getByText("synthetic", { exact: true }).waitFor();
-    await w.getByLabel("Theme").selectOption("light");
+    await click("light theme");
+    await w.waitForFunction(
+      () =>
+        document.querySelector('aside img[src="logo-light.svg"]')
+          ?.naturalWidth > 0,
+    );
     await click("Overview");
     await w.screenshot({ path: "light.png" });
     await click("Settings");
@@ -316,6 +448,13 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       await w.getByRole("button", { name: "Export", exact: true }).count(),
       0,
     );
+    await click("Import and Export");
+    await w.getByText("Maximum Privacy blocks exports.").waitFor();
+    assert.equal(
+      await w.getByRole("button", { name: "Export encrypted copy" }).count(),
+      0,
+    );
+    await click("Overview");
     await w.getByLabel("Privacy").selectOption({ index: 1 });
     await click("Continue");
     await click("Orion staging");
@@ -354,6 +493,14 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Lock");
     await click("Choose folder");
     await w.getByText("PORTABLE WALLET FOLDER", { exact: true }).waitFor();
+    await w.waitForFunction(
+      () =>
+        Math.abs(
+          innerHeight -
+            document.querySelector("section").getBoundingClientRect().height -
+            16,
+        ) < 3,
+    );
     await w.screenshot({ path: "portable.png" });
     await fill("Wallet name", "Travel fixture");
     await click("Continue");
@@ -443,6 +590,12 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await travel.waitFor();
     fs.renameSync(media, media + "-removed");
     await w.getByText(/Storage unavailable/).waitFor();
+    assert.equal(await travel.count(), 0);
+    await click("Retry storage");
+    await w.getByRole("alert").waitFor();
+    fs.renameSync(media + "-removed", media);
+    await click("Retry storage");
+    await w.getByLabel("Wallet ID", { exact: true }).waitFor();
     assert.equal(await travel.count(), 0);
     await click("Use application data");
     await w.getByText("WALLET STORAGE", { exact: true }).waitFor();

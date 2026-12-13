@@ -1,6 +1,11 @@
 const { contextBridge, ipcRenderer } = require("electron");
-const api = {};
+const api = {
+  version: process.argv
+    .find((arg) => arg.startsWith("--auroras-version="))
+    ?.slice("--auroras-version=".length),
+};
 for (const action of [
+  "fitSetup",
   "list",
   "location",
   "accountEnroll",

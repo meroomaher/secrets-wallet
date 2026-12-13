@@ -15,3 +15,21 @@ Encrypted profile revisions, project filtering, variable name search, structural
 ## Unreleased — wallet management
 - Added Wallets navigation and switching through the locked screen.
 - Added authenticated wallet duplication with independent keys and a fresh audit history.
+
+## Unreleased — workspace navigation
+- Added session-only recent records and Quick Access ordering.
+- Added offline help, shortcut status and a dedicated full-wallet import and export page.
+- Added dashboard shortcuts and project counts.
+
+## Unreleased — startup and accessibility
+- Added a light theme logo, keyboard search shortcut and current page semantics.
+- Added storage retry while locked and derived the splash version from Electron.
+
+## Unreleased — compact desktop redesign
+- Fitted setup and unlock windows, original splash artwork and a 10px grid.
+- Added a local icon and color picker, rounded controls, gradient dividers and icon-based theme switching.
+- Replaced large variable cards with compact key/value rows and contextual actions.
+
+## Unreleased — local development builds
+- Added a Windows double-click build launcher, local checks and SHA-256 output.
+- Changed the hosted workflow to manual dispatch on this branch.

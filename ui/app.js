@@ -39,6 +39,7 @@ function notify(msg) {
 function button(t, fn, primary = false) {
   const b = el("button", t);
   if (primary) b.className = "primary";
+  if (Object.hasOwn(symbols, t)) b.prepend(glyph(symbols[t]));
   b.onclick = async () => {
     b.disabled = true;
     try {
@@ -125,24 +126,257 @@ async function authorized(op, args = {}, threshold = 3) {
   return call(op, { ...args, password });
 }
 const system = matchMedia("(prefers-color-scheme: light)");
+function mark() {
+  return document.documentElement.classList.contains("light")
+    ? "logo-light.svg"
+    : "logo.svg";
+}
 function theme() {
   document.documentElement.classList.toggle(
     "light",
     info.settings.theme === "light" ||
       (info.settings.theme === "system" && system.matches),
   );
+  for (const img of main.querySelectorAll("img:not(.splash img)"))
+    img.src = mark();
 }
 system.onchange = () => {
   if (info) theme();
 };
-function themes() {
-  const e = select(["system", "dark", "light"], info.settings.theme);
-  e.setAttribute("aria-label", "Theme");
-  e.onchange = async () => {
-    info = await call("settings", { ...info.settings, theme: e.value });
-    theme();
+const symbols = {
+  Overview: "house",
+  "All secrets": "vault",
+  Favorites: "star",
+  Collections: "folders",
+  Servers: "server",
+  "Recently Used": "clock-3",
+  Trash: "trash-2",
+  "Environment Studio": "file-code-2",
+  "SSH keys": "key-round",
+  "SSH configuration": "square-terminal",
+  "Hosts files": "network",
+  Generators: "wand-sparkles",
+  Wallets: "wallet",
+  "Import and Export": "arrow-right-left",
+  Backups: "hard-drive-download",
+  Security: "shield-check",
+  Settings: "settings",
+  "Help and About": "circle-help",
+  "New secret": "plus",
+  Lock: "lock-keyhole",
+  "New server": "server",
+  "Generate password": "wand-sparkles",
+  "Generate SSH key": "file-key-2",
+  "Create environment": "file-plus-2",
+  "Import .env": "upload",
+  "Import wallet": "wallet",
+  "Manage backups": "archive",
+  "Security review": "shield-check",
+  "Choose folder": "folder-open",
+  "Import backup": "download",
+  Continue: "arrow-right",
+  Back: "arrow-left",
+  "Create wallet": "circle-plus",
+  "Save record": "save",
+  "Save environment": "save",
+  "Add variable": "plus",
+  "Add field": "plus",
+  "Link field": "link-2",
+  "Move up": "arrow-up",
+  "Duplicate variable": "copy",
+  "Duplicate field": "copy",
+  "Remove variable": "trash-2",
+  Remove: "trash-2",
+  Rename: "pencil",
+  Edit: "pencil",
+  Duplicate: "copy",
+  "Attach file": "paperclip",
+  "Move to trash": "trash-2",
+  "Reveal all": "eye",
+  "Hide all": "eye-off",
+  "Edit environment": "file-pen-line",
+  "Previous versions": "history",
+};
+function glyph(key) {
+  const ns = "http://www.w3.org/2000/svg";
+  const svg = document.createElementNS(ns, "svg");
+  for (const [k, v] of Object.entries({
+    viewBox: "0 0 24 24",
+    width: 16,
+    height: 16,
+    fill: "none",
+    stroke: "currentColor",
+    "stroke-width": 1.75,
+    "stroke-linecap": "round",
+    "stroke-linejoin": "round",
+    "aria-hidden": "true",
+  }))
+    svg.setAttribute(k, String(v));
+  for (const [tag, props] of strokes[key]) {
+    const part = document.createElementNS(ns, tag);
+    for (const [k, v] of Object.entries(props)) part.setAttribute(k, v);
+    svg.append(part);
+  }
+  return svg;
+}
+function iconOnly(b, key, title) {
+  b.classList.add("icon-only");
+  b.setAttribute("aria-label", title);
+  b.title = title;
+  b.replaceChildren(glyph(key));
+  return b;
+}
+function disclosure(trigger, panel) {
+  panel.popover = "auto";
+  trigger.popoverTargetElement = panel;
+  trigger.setAttribute("aria-expanded", "false");
+  panel.addEventListener("toggle", () =>
+    trigger.setAttribute(
+      "aria-expanded",
+      String(panel.matches(":popover-open")),
+    ),
+  );
+  return group("disclosure", trigger, panel);
+}
+function more(title, ...actions) {
+  const trigger = iconOnly(el("button"), "ellipsis", title);
+  const panel = group("context", ...actions);
+  panel.addEventListener(
+    "click",
+    (e) => {
+      if (e.target.closest("button") && panel.matches(":popover-open"))
+        panel.hidePopover();
+    },
+    true,
+  );
+  panel.onkeydown = (e) => {
+    const items = [...panel.querySelectorAll("button")];
+    if (["ArrowUp", "ArrowDown"].includes(e.key)) {
+      e.preventDefault();
+      items[
+        (items.indexOf(document.activeElement) +
+          (e.key === "ArrowUp" ? -1 : 1) +
+          items.length) %
+          items.length
+      ].focus();
+    }
   };
-  return e;
+  panel.addEventListener("toggle", () => {
+    if (panel.matches(":popover-open")) actions[0]?.focus();
+  });
+  return disclosure(trigger, panel);
+}
+function variableRow(key, value, actions) {
+  const line = group("variable-row", key, value, actions);
+  line.oncontextmenu = (e) => {
+    if (
+      e.target.matches("textarea,input:not([readonly])") ||
+      !actions.classList.contains("disclosure")
+    )
+      return;
+    e.preventDefault();
+    actions.firstChild.click();
+  };
+  return line;
+}
+function badgePicker(current) {
+  const result = current ? { ...current } : { name: "wallet", color: 6 };
+  const opener = iconOnly(el("button"), result.name, "Choose wallet icon");
+  const filter = input("Search icons");
+  const grid = group("marks");
+  const swatches = group("swatches");
+  const palette = [
+    "Slate",
+    "Red",
+    "Orange",
+    "Gold",
+    "Green",
+    "Blue",
+    "Purple",
+    "Pink",
+  ];
+  const panel = group(
+    "badge-picker",
+    row(
+      filter,
+      button("Clear", () => {
+        filter.value = "";
+        draw();
+      }),
+    ),
+    swatches,
+    grid,
+  );
+  function draw() {
+    opener.dataset.tint = grid.dataset.tint = String(result.color);
+    opener.replaceChildren(glyph(result.name));
+    swatches.replaceChildren(
+      ...palette.map((name, i) => {
+        const b = button("", () => {
+          result.color = i;
+          draw();
+        });
+        b.dataset.tint = String(i);
+        b.title = name;
+        b.setAttribute("aria-label", name);
+        b.setAttribute("aria-pressed", String(i === result.color));
+        return b;
+      }),
+    );
+    grid.replaceChildren(
+      ...walletMarks
+        .filter((x) => x.includes(filter.value.toLowerCase()))
+        .map((key) => {
+          const b = iconOnly(
+            button("", () => {
+              result.name = key;
+              draw();
+              panel.hidePopover();
+              opener.focus();
+            }),
+            key,
+            key,
+          );
+          b.setAttribute("aria-pressed", String(key === result.name));
+          return b;
+        }),
+    );
+    if (!grid.children.length) grid.append(el("small", "No matches"));
+  }
+  filter.oninput = draw;
+  filter.onkeydown = (e) => {
+    if (e.key === "Enter") {
+      e.stopPropagation();
+      grid.querySelector("button")?.click();
+    }
+  };
+  draw();
+  return { result, control: disclosure(opener, panel) };
+}
+
+function themes() {
+  const panel = group("theme-toggle");
+  panel.setAttribute("role", "group");
+  panel.setAttribute("aria-label", "Theme");
+  for (const [name, key] of [
+    ["system", "monitor"],
+    ["light", "sun"],
+    ["dark", "moon"],
+  ]) {
+    const b = iconOnly(
+      button("", async () => {
+        info = await call("settings", { ...info.settings, theme: name });
+        theme();
+        for (const item of panel.children)
+          item.setAttribute("aria-pressed", String(item === b));
+      }),
+      key,
+      name + " theme",
+    );
+    b.setAttribute("aria-pressed", String(info.settings.theme === name));
+    panel.append(b);
+  }
+  return panel;
 }
 function welcome(mode = info.wallets.length ? "unlock" : "create") {
   const create = mode === "create",
@@ -162,7 +396,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
   wallets.setAttribute("aria-label", "Wallet ID");
   const { method, generate } = factorsPicker(p, repeat);
   const demo = input("Include fictional data", "", "checkbox"),
-    icon = select(["◇", "◈", "⬡", "✦"], "◇"),
+    icon = badgePicker(),
     retention = select(["0", "3", "10", "30"], "3"),
     planBackup = input("Open Backups after setup", "", "checkbox");
   const close = select(["ask", "exit", "tray"], info.settings.close),
@@ -185,7 +419,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
         password: p.value,
         method: method.selectedIndex,
         name: name.value,
-        icon: icon.value,
+        badge: icon.result,
         demo: demo.checked,
         retention: Number(retention.value),
         level: profile.selectedIndex,
@@ -216,7 +450,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
   );
   section.append(
     row(
-      Object.assign(el("img"), { src: "logo.svg", width: 58, alt: "" }),
+      Object.assign(el("img"), { src: mark(), width: 58, alt: "" }),
       el("h1", "Auroras Vault"),
     ),
     el("p", "Your infrastructure. Your secrets. Your control."),
@@ -258,8 +492,10 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
         "strong",
         "Storage unavailable. Reconnect the drive or choose another folder.",
       ),
+      button("Retry storage", initialize, true),
       locationPanel,
     );
+    section.setAttribute("role", "alert");
     main.replaceChildren(section);
     return;
   }
@@ -278,8 +514,9 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
             "Create a local encrypted wallet on this device. Open an existing encrypted copy with Import backup.",
           ),
           locationPanel,
-          label("Wallet name", name),
-          row(label("Icon", icon), label("Include fictional data", demo)),
+          el("small", "WALLET NAME"),
+          row(icon.control, name),
+          label("Include fictional data", demo),
         ],
       ],
       [
@@ -315,7 +552,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
       [
         "Desktop preferences",
         () => [
-          label("Theme", themes()),
+          row(el("span", "Theme"), themes()),
           label("When closing", close),
           ...(info.windows
             ? [label("Launch locked in the tray at Windows sign-in", start)]
@@ -364,7 +601,8 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
           primary.click();
         }
       };
-      body.querySelector("input,select")?.focus();
+      if (index === 0) name.focus();
+      else body.querySelector("input,select")?.focus();
     }
     section.append(
       steps,
@@ -499,17 +737,21 @@ function navigate(target) {
   const nav = el(
     "aside",
     row(
-      Object.assign(el("img"), { src: "logo.svg", width: 38, alt: "" }),
+      Object.assign(el("img"), { src: mark(), width: 38, alt: "" }),
       el("b", "Auroras Vault"),
     ),
     el("small", "WORKSPACE"),
   );
+  nav.setAttribute("role", "navigation");
+  nav.setAttribute("aria-label", "Workspace");
+  nav.id = "workspace-nav";
   for (const item of [
     "Overview",
     "All secrets",
     "Favorites",
     "Collections",
     "Servers",
+    "Recently Used",
     "Trash",
     "TOOLS",
     "Environment Studio",
@@ -519,16 +761,21 @@ function navigate(target) {
     "Generators",
     "MANAGEMENT",
     "Wallets",
+    "Import and Export",
     "Backups",
     "Security",
     "Settings",
+    "Help and About",
   ]) {
     if (item === item.toUpperCase()) {
       nav.append(el("small", item));
       continue;
     }
     const b = button(item, () => navigate(item));
-    if (item === page) b.className = "active";
+    if (item === page) {
+      b.className = "active";
+      b.setAttribute("aria-current", "page");
+    }
     nav.append(b);
   }
   const bar = el(
@@ -579,11 +826,21 @@ function navigate(target) {
     nav.hidden = collapsed;
     toggle.setAttribute("aria-expanded", String(!collapsed));
   });
+  toggle.setAttribute("aria-controls", nav.id);
   toggle.setAttribute("aria-label", "Toggle navigation");
   toggle.setAttribute("aria-expanded", String(!collapsed));
+  iconOnly(toggle, "panel-left", "Toggle navigation");
+  const walletMark = el(
+    "span",
+    data.badge ? glyph(data.badge.name) : data.icon || "◇",
+  );
+  if (data.badge) {
+    walletMark.dataset.tint = String(data.badge.color);
+    walletMark.title = data.badge.name;
+  }
   const heading = row(
     toggle,
-    el("span", data.icon || "◇"),
+    walletMark,
     Object.assign(
       button(data.name, () => navigate("Wallets")),
       { title: "Manage or switch wallets", className: "active-wallet" },
@@ -596,13 +853,16 @@ function navigate(target) {
     "article",
     heading,
     row(
+      glyph("search"),
       search,
-      button("New secret", () => editor(), true),
+      button("New secret", () => navigate("New secret"), true),
     ),
     content,
     bar,
   );
-  main.replaceChildren(nav, article);
+  const skip = button("Skip to search", () => search.focus());
+  skip.className = "skip";
+  main.replaceChildren(skip, nav, article);
   window.scrollTo(0, 0);
   if (target === "Search") search.focus();
   if (page === "New secret") editor();
@@ -610,6 +870,9 @@ function navigate(target) {
   else if (page === "Generators") generator();
   else if (["SSH configuration", "Hosts files"].includes(page))
     configuration(page === "Hosts files");
+  else if (page === "Recently Used") recentPage();
+  else if (page === "Import and Export") transfers();
+  else if (page === "Help and About") help();
   else if (page === "Wallets") walletManager();
   else if (page === "Backups") backups();
   else if (page === "Security") security();
@@ -618,6 +881,7 @@ function navigate(target) {
 }
 function walletManager(preferred) {
   const active = data.walletId;
+  const badge = badgePicker(data.badge);
   const others = info.wallets.filter((id) => id !== active);
   const picker = select(others, preferred || others[0]);
   const copyName = input("Name for duplicate");
@@ -626,7 +890,14 @@ function walletManager(preferred) {
     el("h1", "Wallets"),
     box(
       el("small", "ACTIVE WALLET"),
-      el("h2", data.name),
+      row(
+        badge.control,
+        el("h2", data.name),
+        button("Save icon", async () => {
+          await mutate("rename", { name: data.name, badge: badge.result });
+          notify("Icon saved");
+        }),
+      ),
       el("p", active),
       el("p", info.location),
       row(
@@ -749,8 +1020,111 @@ function backups() {
     content.append(list);
   }
 }
+// This list belongs only to the current renderer. Lock reloads the document.
+let recentIds = [];
+function remember(id) {
+  recentIds = [id, ...recentIds.filter((x) => x !== id)].slice(0, 30);
+}
+function recentRecords() {
+  const current = new Map(
+    data.records.filter((r) => !r.trash).map((r) => [r.id, r]),
+  );
+  recentIds = recentIds.filter((id) => current.has(id));
+  return recentIds.map((id) => current.get(id));
+}
+function recentPage() {
+  const items = recentRecords();
+  content.replaceChildren(
+    el("small", "WORKSPACE  /  ACTIVITY"),
+    el("h1", "Recently Used"),
+    el(
+      "p",
+      "Up to 30 records opened this session, including Quick Access copies. Locking clears this list.",
+    ),
+  );
+  if (!items.length)
+    content.append(
+      box(
+        el("h2", "No recent activity"),
+        button("Browse records", () => navigate("All secrets")),
+      ),
+    );
+  else
+    content.append(
+      button("Clear recent activity", () => {
+        recentIds = [];
+        recentPage();
+      }),
+      ...items.map(summary),
+    );
+}
+function help() {
+  content.replaceChildren(
+    el("small", "MANAGEMENT  /  HELP"),
+    el("h1", "Auroras Vault · " + info.version),
+    el("p", "Auroras Technologies · auroras.ae"),
+    box(
+      el("h2", "Getting started"),
+      el(
+        "p",
+        "Create a secret with a template or your own field names. Search uses unlocked metadata. Recently Used clears when you lock.",
+      ),
+      row(
+        button("Create a record", () => navigate("New secret")),
+        button("Switch wallets", () => navigate("Wallets")),
+      ),
+    ),
+    box(
+      el("h2", "Recovery and privacy"),
+      el(
+        "p",
+        "Save a separate encrypted backup. Keep its original authentication factors safe. There is no password reset. Lock before ejecting a drive. Clipboard history may retain copied values.",
+      ),
+      row(
+        button("Review backups", () => navigate("Backups")),
+        button("Review security", () => navigate("Security")),
+      ),
+    ),
+    el("h2", "Keyboard shortcuts"),
+    row(el("strong", "Ctrl+K"), el("span", "Focus search in the workspace")),
+    el("h3", "Global shortcuts"),
+  );
+  for (const [key, action] of Object.entries({
+    V: "Open Vault",
+    K: "Quick Access",
+    N: "New secret",
+    P: "Generators",
+    E: "Environment Studio",
+    S: "SSH keys",
+    L: "Lock all wallets",
+  })) {
+    const chord = (key === "L" ? "Ctrl+Shift+" : "Ctrl+Alt+") + key;
+    content.append(
+      row(
+        el("strong", chord),
+        el(
+          "span",
+          action + (info.conflicts.includes(chord) ? " · unavailable" : ""),
+        ),
+      ),
+    );
+  }
+  content.append(
+    el("h2", "Development build"),
+    el(
+      "p",
+      "Use fictional data only. Report security concerns privately to the repository owner. Never include credentials or wallet files.",
+    ),
+    el("small", "Built with Electron, Node.js, hash-wasm and sshpk."),
+  );
+}
 function overview() {
   const live = data.records.filter((x) => !x.trash);
+  const projects = new Set(
+    live
+      .filter((x) => x.category === "Environment" && x.collection)
+      .map((x) => x.collection),
+  ).size;
   content.replaceChildren(
     el("small", "WORKSPACE   /   OVERVIEW"),
     el("h1", "Wallet overview"),
@@ -758,7 +1132,12 @@ function overview() {
       "p",
       "Encrypted locally  ·  " +
         info.wallets.length +
-        " wallets on this device",
+        (info.wallets.length === 1 ? " wallet" : " wallets") +
+        " in this folder · " +
+        projects +
+        (projects === 1
+          ? " named environment project"
+          : " named environment projects"),
     ),
   );
   const cards = row();
@@ -776,11 +1155,21 @@ function overview() {
       ),
     );
   }
-  content.append(cards);
+  const shortcuts = row(
+    button("New server", () => editor(undefined, undefined, "Linux server")),
+    button("Generate password", () => navigate("Generators")),
+    button("Generate SSH key", () => ssh()),
+    button("Create environment", () => environment("")),
+    button("Import .env", importEnv),
+    button("Import wallet", () => call("lock", { target: "restore" })),
+  );
+  shortcuts.classList.add("shortcuts");
+  content.append(cards, shortcuts);
   content.append(
     row(
       el("strong", versionStatus()),
       button("Manage backups", () => navigate("Backups")),
+      button("Security review", () => navigate("Security")),
     ),
   );
   const soon = live
@@ -798,6 +1187,12 @@ function overview() {
         ),
       );
   }
+  const opened = recentRecords().slice(0, 5);
+  if (opened.length)
+    content.append(
+      el("h2", "Recently used"),
+      row(...opened.map((r) => button(r.title, () => detail(r)))),
+    );
   content.append(el("h2", "Recently modified"));
   const recent = live
     .sort((a, b) => b.updated.localeCompare(a.updated))
@@ -974,6 +1369,7 @@ async function mutate(op, args) {
   }
 }
 function detail(r) {
+  if (!r.trash) remember(r.id);
   content.replaceChildren(el("h1", r.title), el("p", r.description));
   if (r.expires) content.append(el("p", "Expires " + r.expires));
   const action = (name, op) => button(name, () => mutate(op, { id: r.id }));
@@ -1029,7 +1425,11 @@ function detail(r) {
         clearTimeout(timer);
         visible = text !== undefined;
         value.textContent = visible ? text : "••••••••";
-        reveal.textContent = visible ? "Hide" : "Reveal";
+        iconOnly(
+          reveal,
+          visible ? "eye-off" : "eye",
+          visible ? "Hide" : "Reveal",
+        );
         if (visible && data.level >= 2)
           timer = setTimeout(() => showValue(), data.policy.reveal * 1000);
       }
@@ -1047,7 +1447,17 @@ function detail(r) {
         }),
         button("Export", () => authorized("exportFile", args, 2)),
       );
-    content.append(box(tools, value));
+    const key = tools.firstChild;
+    key.remove();
+    for (const b of tools.children)
+      iconOnly(
+        b,
+        { Hide: "eye-off", Reveal: "eye", Copy: "copy", Export: "download" }[
+          b.textContent
+        ],
+        b.textContent,
+      );
+    content.append(variableRow(key, value, tools));
   }
   if (reveals.size)
     actions.append(
@@ -1058,7 +1468,7 @@ function detail(r) {
       button("Hide all", () => reveals.forEach((show) => show())),
     );
 }
-function editor(record, initial) {
+function editor(record, initial, preset = "Generic secret") {
   const title = input("Title", record?.title),
     category = input("Category", record?.category || "Generic secret"),
     desc = input("Description", record?.description),
@@ -1067,7 +1477,7 @@ function editor(record, initial) {
     collection = input("Collection", record?.collection),
     fav = input("Favorite", "", "checkbox");
   fav.checked = !!record?.favorite;
-  const list = el("div"),
+  const list = group("variables"),
     fields = (record?.fields || initial || []).map((f) => ({ ...f }));
   function draw() {
     list.replaceChildren();
@@ -1081,7 +1491,6 @@ function editor(record, initial) {
       key.oninput = () => (f.key = key.value);
       value.oninput = () => (f.value = value.value);
       const tools = row(
-        key,
         button("Remove", () => {
           fields.splice(i, 1);
           draw();
@@ -1089,7 +1498,7 @@ function editor(record, initial) {
       );
       if (i)
         tools.append(
-          button("↑", () => {
+          button("Move up", () => {
             fields.splice(i - 1, 0, ...fields.splice(i, 1));
             draw();
           }),
@@ -1104,7 +1513,13 @@ function editor(record, initial) {
             draw();
           }),
         );
-      list.append(box(tools, f.file || value));
+      list.append(
+        variableRow(
+          key,
+          f.file ? el("span", f.file) : value,
+          more("Field actions " + (i + 1), ...tools.children),
+        ),
+      );
     });
   }
   content.replaceChildren(el("h1", record ? "Edit record" : "New secret"));
@@ -1113,7 +1528,7 @@ function editor(record, initial) {
       custom = data.templates || [];
     const t = select(
       [...built, ...custom.map((x) => "Saved · " + x.name)],
-      "Generic secret",
+      preset,
     );
     const remove = button("Remove template", () =>
       mutate("removeTemplate", {
@@ -1322,6 +1737,7 @@ function environment(source, record) {
   }
   const search = input("Filter variable names");
   const add = input("New variable name");
+  visual.className = "variables";
   function edit(op, key, name) {
     try {
       raw.value = editVariable(raw.value, op, key, name);
@@ -1354,6 +1770,8 @@ function environment(source, record) {
         );
       for (const x of vars.slice(0, 200)) {
         const value = input(x.key, x.value, "area");
+        value.placeholder = "Empty value";
+        value.setAttribute("aria-label", "Value for " + x.key);
         value.oninput = () => {
           x.value = value.value;
           raw.value = serializeEnv(doc);
@@ -1376,9 +1794,28 @@ function environment(source, record) {
           );
         });
         const name = input("Variable name", x.key);
+        name.readOnly = true;
+        const finish = () => {
+          if (name.readOnly) return;
+          name.readOnly = true;
+          if (name.value !== x.key && !edit("rename", x.key, name.value))
+            name.value = x.key;
+        };
+        name.onblur = finish;
+        name.onkeydown = (e) => {
+          if (e.key === "Escape") name.value = x.key;
+          if (["Escape", "Enter"].includes(e.key)) name.blur();
+        };
+        name.ondblclick = () => {
+          name.readOnly = false;
+          name.select();
+        };
         const tools = row(
-          name,
-          button("Rename", () => edit("rename", x.key, name.value)),
+          button("Rename", () => {
+            name.readOnly = false;
+            name.focus();
+            name.select();
+          }),
           link,
         );
         if (x !== all[0])
@@ -1392,7 +1829,13 @@ function environment(source, record) {
           }),
           button("Remove variable", () => edit("remove", x.key)),
         );
-        visual.append(box(tools, value));
+        visual.append(
+          variableRow(
+            name,
+            value,
+            more("Actions for " + x.key, ...tools.children),
+          ),
+        );
         if (
           x.value.startsWith("@vault:") &&
           !links.some((l) => l.token === x.value)
@@ -1496,7 +1939,10 @@ function environment(source, record) {
     ),
     checks,
     historyPanel,
-    group("studio-source", label("Raw dotenv", raw)),
+    Object.assign(
+      el("details", el("summary", "Raw dotenv"), group("studio-source", raw)),
+      { className: "raw-editor" },
+    ),
     row("Keep reviewed comments", comments),
     row(
       button("Save environment", () => save(false), true),
@@ -1740,6 +2186,43 @@ function security() {
       ),
     ),
   );
+  appendExports(next, repeat, method, security);
+}
+function transfers() {
+  content.replaceChildren(
+    el("small", "MANAGEMENT  /  TRANSFER"),
+    el("h1", "Import and Export"),
+    box(
+      el("h2", "Import an encrypted wallet"),
+      el(
+        "p",
+        "Lock first, then verify or restore an .aurvault file as a separate wallet. The current wallet stays unchanged.",
+      ),
+      button("Lock and choose wallet", () =>
+        call("lock", { target: "restore" }),
+      ),
+    ),
+  );
+  if (data.level === 4) {
+    content.append(el("strong", "Maximum Privacy blocks exports."));
+    return;
+  }
+  const next = input("Export password", "", "password"),
+    repeat = input("Confirm export password", "", "password");
+  const { method, generate } = factorsPicker(next, repeat);
+  content.append(
+    el("h2", "Export the full wallet"),
+    el(
+      "p",
+      "Includes trash, attachments and history. Choose new protection for an encrypted copy. Encrypted backup keeps the current portable factors. JSON exposes all values and cannot be imported here.",
+    ),
+    label("Export protection", method),
+    generate,
+    row(next, repeat),
+  );
+  appendExports(next, repeat, method, transfers);
+}
+function appendExports(next, repeat, method, refresh) {
   if (data.level < 4)
     content.append(
       button("Export JSON (plaintext)", async () => {
@@ -1754,7 +2237,7 @@ function security() {
             2,
           )
         ) {
-          security();
+          refresh();
           notify("Encrypted export saved");
         }
       }),
@@ -1818,17 +2301,71 @@ vault.navigate((name) => {
     selector.onchange();
   } else navigate(name);
 });
-call("list")
-  .then((result) => {
-    info = result;
+document.getElementById("version").textContent = "v" + vault.version;
+async function initialize() {
+  main.setAttribute("aria-busy", "true");
+  try {
+    info = await call("list");
     theme();
     welcome(
       ["create", "restore"].includes(info.destination)
         ? info.destination
         : undefined,
     );
-  })
-  .catch(() => notify("Could not read wallets"));
+  } catch {
+    const error = el(
+      "section",
+      el("h1", "Unable to read wallets"),
+      el("p", "Check that your storage is connected and available."),
+      button("Retry storage", initialize, true),
+    );
+    error.setAttribute("role", "alert");
+    main.replaceChildren(error);
+  } finally {
+    main.removeAttribute("aria-busy");
+  }
+}
+const observeSetup = new ResizeObserver((entries) => {
+  const section = entries[0].target;
+  if (section.isConnected && !data)
+    call("fitSetup", {
+      height: Math.ceil(section.getBoundingClientRect().height) + 16,
+    }).catch(() => {});
+});
+new MutationObserver(() => {
+  observeSetup.disconnect();
+  const section = main.querySelector(":scope > section");
+  if (section) observeSetup.observe(section);
+}).observe(main, { childList: true });
+const art = main.querySelector(".splash img");
+if (sessionStorage.getItem("launched")) initialize();
+else {
+  sessionStorage.setItem("launched", "1");
+  art
+    .decode()
+    .catch(() => {})
+    .finally(() =>
+      document.hidden
+        ? initialize()
+        : requestAnimationFrame(() => requestAnimationFrame(initialize)),
+    );
+}
+document.addEventListener("keydown", (event) => {
+  if (
+    !event.ctrlKey ||
+    event.altKey ||
+    event.shiftKey ||
+    event.metaKey ||
+    event.key.toLowerCase() !== "k" ||
+    document.querySelector("dialog[open]")
+  )
+    return;
+  const skip = main.querySelector(".skip");
+  if (skip) {
+    event.preventDefault();
+    skip.click();
+  }
+});
 function configuration(hosts) {
   const title = input(
     "Snapshot name",
@@ -1862,7 +2399,6 @@ function configuration(hosts) {
         refresh();
       };
       const tools = row(
-        key,
         value,
         button("Remove", () => {
           lines.splice(lines.indexOf(x), 1);
@@ -1993,6 +2529,7 @@ function quickSearch() {
   let index = 0,
     hits = [];
   function refresh() {
+    const rank = new Map(recentRecords().map((r, i) => [r.id, i]));
     hits = data.records
       .filter(
         (r) =>
@@ -2010,6 +2547,7 @@ function quickSearch() {
       )
       .sort(
         (a, b) =>
+          (rank.get(a.id) ?? 31) - (rank.get(b.id) ?? 31) ||
           Number(b.favorite) - Number(a.favorite) ||
           b.updated.localeCompare(a.updated),
       )
@@ -2033,6 +2571,7 @@ function quickSearch() {
           actions.append(
             button("Copy " + f.key, async () => {
               await authorized("copy", { id: r.id, field: f.id });
+              remember(r.id);
               notify("Copied");
             }),
           );

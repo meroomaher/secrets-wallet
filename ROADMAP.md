@@ -16,3 +16,15 @@ P1 now includes backup routing, visible local version counts and a persistent st
 
 ## Wallet management checkpoint
 P1 and P3 now support Wallets navigation, switching and duplication. Next address remaining navigation, native authentication review, wallet lifecycle and transfer. Cross-wallet subset transfers must validate every dependency and remap record and field IDs before writing. Deletion needs a clear policy for retained snapshots and Windows enrollment.
+
+## Workspace navigation checkpoint
+Recently Used, Import and Export, Help and About and dashboard shortcuts are now wired to local workflows. Keep P1 open for high-DPI and screen-reader checks, installer artwork and onboarding recovery review. P2 device verification, P3 lifecycle and P9 selective import are still outstanding.
+
+## Startup and accessibility checkpoint
+Theme-specific marks, dynamic startup version, workspace keyboard access and storage retry are in place. P1 still needs native DPI, Narrator and installer branding validation. Carry P2 authentication review and P3 lifecycle work forward.
+
+## Compact desktop redesign
+Validate mixed-DPI resizing, keyboard and assistive technology behavior on Windows. Keep P1 installer art and advanced onboarding recovery open. Continue P2 and P3 gates from the matrix.
+
+## Local build checkpoint
+Use local checks instead of Actions for new increments. Validate the Windows ZIP launcher on a Windows x64 machine. No hosted runs are needed for ordinary development.

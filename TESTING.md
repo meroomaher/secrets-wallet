@@ -21,3 +21,15 @@ The desktop test checks opt-in setup, dashboard routing, version inventory, pass
 
 ## Wallet management
 tests/wallets.test.js checks new key material, unchanged source records, preserved identifiers, independent audit, key derivation interrupted by locking, name checks and Maximum Privacy. tests/desktop.js exercises the title-bar wallet button, portable duplication, wrong credentials, locked denial, switching, creation and import routes. Manually repeat with a real Windows picker and removable storage, combined factors, RSA and account-enrolled wallets. Confirm the copy has no account enrollment and that changing its authentication leaves the original accessible.
+
+## Workspace navigation
+The desktop test selects the server template, creates a record through Help, checks session recents and clearing, decrypts an exported copy with alternate protection and verifies that Maximum Privacy hides exports. Repeat with keyboard navigation at minimum window size and Windows high DPI. Check conflict labels against shortcuts held by other software. Exercise native file picker cancellation and verify that only a confirmed plaintext export creates a file.
+
+## Startup and accessibility
+The desktop suite checks the public version against Electron, both SVG loads, navigation landmark, current route, Ctrl+K focus and repeated storage checks after simulated removal and reconnection. On Windows check the splash at 150% and 200% display scaling, keyboard traversal, focus outlines, reduced motion, Narrator announcements and physical media reconnection. Do not infer full accessibility from DOM assertions.
+
+## Desktop redesign
+The Electron test checks setup height, palette and icon selection, existing wallet updates, theme buttons, 32px rows, duplicate, rename, remove and link actions. The core tests reject invalid badge names, extra attributes and palette values. Review wizard.png, picker.png, dashboard.png, light.png and studio.png. Manually check mixed-DPI monitors, touch targets, reduced motion, keyboard popover dismissal and narrator output on Windows.
+
+## Local build
+Use BUILD-AND-RELEASE.md. The local build stops on failed checks and isolates screenshots. Confirm on Windows x64 that the extracted ZIP builds from a path containing spaces, the two executables match SHA256SUMS.txt, and a failed check prevents packaging. Tests use a temporary user profile and replace the system clipboard.

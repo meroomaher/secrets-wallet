@@ -59,3 +59,17 @@ To test the copy, lock your wallet, choose **Import backup**, select the origina
 Select the active wallet name or **Wallets**. The active ID identifies this wallet on the unlock screen. Other wallets in this folder appear by ID to keep their names private. **Lock and switch** opens the locked screen with the destination selected. Supply its own factors. You can also lock and start setup or import.
 
 To make a separate working copy, enter a different name and choose **Create duplicate**. Confirm the current portable factors. Vault selects the new ID and keeps the original open. Switch to the copy before editing. The copy starts with the same factors and its own key. Windows account enrollment, earlier wallet snapshots and audit history stay with the original. The copy shares the storage device, so keep a separate backup.
+
+## Find and transfer records
+**Recently Used** lists up to 30 records opened during this unlock, including records copied from Quick Access. Clear the list there or lock the wallet. Overview shows up to five recent entries and shortcuts to the server template, generators, SSH keys, environments and wallet import.
+
+**Import and Export** offers three full-wallet outputs. Encrypted copy uses the protection you choose, encrypted backup retains the current portable factors and plaintext JSON exposes all values. Use a new filename in a private directory. JSON import is unsupported. To bring in an encrypted wallet, choose **Lock and choose wallet**, then verify or restore it as a separate copy.
+
+**Help and About** lists shortcuts and marks conflicts. It works offline.
+
+Use **Ctrl+K** inside the workspace to focus search. This differs from **Ctrl+Alt+K**, which opens Quick Access globally. Keyboard users can also tab to **Skip to search** before the sidebar. After a drive disconnect, reconnect the same folder and choose **Retry storage**. Unlock again with your original factors.
+
+## Desktop controls
+Click the icon next to the wallet name during setup. Choose a color and search the outline icons. For an existing wallet open **Wallets**, choose an icon and select **Save icon**. The monitor, sun and moon buttons follow the system, light and dark themes respectively.
+
+In Environment Studio edit values in the table. Open the three dots to rename, link, reorder, duplicate or remove a variable. Press Enter to commit a rename or Escape to cancel it. Expand **Raw dotenv** for multiline editing and comments. Editing displays plaintext. Record fields use compact rows with direct reveal and copy actions where allowed.
