@@ -10,3 +10,6 @@ Profile history, collection-backed projects, visual variable controls, comment r
 
 ## P1 and P3 storage checkpoint
 Locked folder selection and automatic lock on missing storage have Linux coverage. Verify Windows removable media and real dialogs next. Keep recovery setup, wallet lifecycle and cross-wallet transfer open. Preserve independent keys and remap linked fields when implementing transfer.
+
+## Recovery workspace checkpoint
+P1 now includes backup routing, visible local version counts and a persistent status bar. P9 adds read-only verification. Next validate real Windows dialogs and screen-reader behavior. Separate recovery factors still require a reviewed design. Continue P2 device-bound authentication and P3 wallet lifecycle work without weakening portable unlock.

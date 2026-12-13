@@ -48,3 +48,29 @@ test("rolling snapshots preserve exact ciphertext and cap history", async () => 
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+test("version inventory distinguishes empty, bounded history and unavailable storage", (t) => {
+  const fs = require("node:fs"),
+    path = require("node:path"),
+    h = require("../history");
+  const root = fs.mkdtempSync(
+      path.join(require("node:os").tmpdir(), "av-count-"),
+    ),
+    id = require("node:crypto").randomUUID();
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  assert.deepEqual(h.inventory(root, id), { count: 0, dates: [] });
+  const dir = h.directory(root, id);
+  fs.mkdirSync(dir, { recursive: true });
+  for (let i = 0; i < 31; i++)
+    fs.writeFileSync(
+      path.join(dir, 1700000000000 + i + "-" + id + ".aurvault"),
+      "fixture",
+    );
+  const summary = h.inventory(root, id);
+  assert.equal(summary.count, 31);
+  assert.equal(summary.dates.length, 30);
+  assert.equal(summary.dates[0], 1700000000030);
+  assert.equal(summary.dates.at(-1), 1700000000001);
+  fs.renameSync(dir, dir + "-old");
+  fs.writeFileSync(dir, "fixture");
+  assert.equal(h.inventory(root, id), null);
+});

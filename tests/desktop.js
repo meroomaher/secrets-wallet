@@ -32,8 +32,14 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await fill("Master password", pass);
     await fill("Confirm password", pass);
     await click("Continue");
+    await w.getByLabel("Open Backups after setup").check();
     await click("Continue");
     await click("Create wallet");
+    await w
+      .locator(".wallet-status")
+      .getByText("Keep 3 · 0 local versions")
+      .waitFor();
+    await click("Overview");
     await click("New secret");
     await fill("Title", "Atlas staging");
     await w.getByLabel("Expiration date").fill("2024-01-01");
@@ -153,7 +159,11 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       await app.evaluate(({ clipboard }) => clipboard.readText()),
       "unrelated fixture",
     );
-    await click("Security");
+    await click("Overview");
+    await click("Manage backups");
+    await w.getByText("Latest local versions").waitFor();
+    await w.getByText("Copied", { exact: true }).waitFor({ state: "hidden" });
+    await w.screenshot({ path: "recovery.png" });
     await click("Encrypted backup");
     await fill("Master password", pass);
     await click("Continue");
@@ -183,8 +193,30 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w.getByText("synthetic", { exact: true }).waitFor();
     await click("Lock");
     await click("Import backup");
+    const beforeCheck = fs
+      .readdirSync(dir)
+      .filter((x) => x.endsWith(".aurvault"));
+    await fill("Master password", "wrong fictional pass");
+    await click("Verify backup only");
+    await w.getByText(/Verification failed/).waitFor();
     await fill("Master password", pass);
-    await click("Choose encrypted wallet");
+    await w.getByPlaceholder("Master password").press("Enter");
+    await click("Verify backup only");
+    await w.getByText(/Backup authenticated/).waitFor();
+    assert.deepEqual(
+      fs.readdirSync(dir).filter((x) => x.endsWith(".aurvault")),
+      beforeCheck,
+    );
+    assert(
+      (
+        await w.evaluate(() =>
+          window.vault.generate({ kind: "password", length: 16 }),
+        )
+      ).error,
+    );
+    assert.equal(await w.getByPlaceholder("Master password").inputValue(), "");
+    await fill("Master password", pass);
+    await click("Restore as new wallet");
     await click("Atlas staging");
     assert(!(await w.locator("body").innerText()).includes("synthetic"));
     await click("Lock");

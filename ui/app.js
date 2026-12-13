@@ -132,7 +132,9 @@ function theme() {
       (info.settings.theme === "system" && system.matches),
   );
 }
-system.onchange = theme;
+system.onchange = () => {
+  if (info) theme();
+};
 function themes() {
   const e = select(["system", "dark", "light"], info.settings.theme);
   e.setAttribute("aria-label", "Theme");
@@ -155,7 +157,8 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
   const { method, generate } = factorsPicker(p, repeat);
   const demo = input("Include fictional data", "", "checkbox"),
     icon = select(["◇", "◈", "⬡", "✦"], "◇"),
-    retention = select(["0", "3", "10", "30"], "3");
+    retention = select(["0", "3", "10", "30"], "3"),
+    planBackup = input("Open Backups after setup", "", "checkbox");
   const close = select(["ask", "exit", "tray"], info.settings.close),
     start = input("Launch at Windows sign-in", "", "checkbox");
   start.checked = info.settings.startup;
@@ -168,7 +171,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
           ? "Consider a longer passphrase"
           : "Length target met. Use unique, unpredictable words.");
   const submit = button(
-    create ? "Create wallet" : unlock ? "Unlock" : "Choose encrypted wallet",
+    create ? "Create wallet" : unlock ? "Unlock" : "Restore as new wallet",
     async () => {
       if (create && p.value !== repeat.value)
         return notify("Passwords must match");
@@ -200,7 +203,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
         activeMethod = method.selectedIndex;
         data = result;
         p.value = repeat.value = "";
-        navigate("Overview");
+        navigate(create && planBackup.checked ? "Backups" : "Overview");
       }
     },
     true,
@@ -295,6 +298,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
             "Lost authentication factors cannot be recovered. Automatic versions protect against mistakes. Keep a separate encrypted backup off this device.",
           ),
           label("Previous versions to keep", retention),
+          label("Open Backups after setup", planBackup),
           label("Privacy profile", profile),
           el(
             "p",
@@ -416,6 +420,32 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
       }),
     );
   section.append(method, p);
+  if (mode === "restore") {
+    section.append(
+      el(
+        "p",
+        "Verify a file without restoring it, or choose an encrypted wallet to restore as a new copy. Use its original authentication factors.",
+      ),
+      button("Verify backup only", async () => {
+        try {
+          const ok = await call("verifyBackup", {
+            method: method.selectedIndex,
+            password: p.value,
+          });
+          if (ok)
+            notify(
+              "Backup authenticated and validated. Wallet remains locked.",
+            );
+        } catch {
+          notify(
+            "Verification failed. Check the file and its original factors.",
+          );
+        } finally {
+          p.value = "";
+        }
+      }),
+    );
+  }
   section.append(submit);
   const actions = row(themes());
   for (const [op, t] of Object.entries({
@@ -431,7 +461,8 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
     el("small", "AURORAS TECHNOLOGIES  /  " + info.version),
   );
   section.onkeydown = (e) => {
-    if (e.key === "Enter" && e.target.tagName === "INPUT") submit.click();
+    if (unlock && e.key === "Enter" && e.target.tagName === "INPUT")
+      submit.click();
   };
   main.replaceChildren(section);
 }
@@ -481,6 +512,7 @@ function navigate(target) {
     "Hosts files",
     "Generators",
     "MANAGEMENT",
+    "Backups",
     "Security",
     "Settings",
   ]) {
@@ -492,12 +524,19 @@ function navigate(target) {
     if (item === page) b.className = "active";
     nav.append(b);
   }
-  nav.append(
+  const bar = el(
+    "div",
     el(
-      "small",
-      (info.external ? "PORTABLE" : "LOCAL") + "  ·  v" + info.version,
+      "span",
+      (info.external ? "Portable storage" : "Application storage") +
+        " · v" +
+        info.version,
     ),
+    el("span", versionStatus()),
+    el("strong", profiles[data.level]),
   );
+  bar.className = "wallet-status";
+  bar.setAttribute("role", "status");
   const profile = select(profiles, profiles[data.level]);
   profile.setAttribute("aria-label", "Privacy");
   if (data.temporary)
@@ -551,6 +590,7 @@ function navigate(target) {
       button("New secret", () => editor(), true),
     ),
     content,
+    bar,
   );
   main.replaceChildren(nav, article);
   window.scrollTo(0, 0);
@@ -560,9 +600,68 @@ function navigate(target) {
   else if (page === "Generators") generator();
   else if (["SSH configuration", "Hosts files"].includes(page))
     configuration(page === "Hosts files");
+  else if (page === "Backups") backups();
   else if (page === "Security") security();
   else if (page === "Overview") overview();
   else records(page);
+}
+function versionStatus() {
+  const versions = data.versions;
+  if (!versions) return "Version history unavailable";
+  const policy = data.retention
+    ? "Keep " + data.retention
+    : "Automatic versions off";
+  return (
+    policy +
+    " · " +
+    versions.count +
+    " local version" +
+    (versions.count === 1 ? "" : "s")
+  );
+}
+function backupButton() {
+  return button("Encrypted backup", async () => {
+    if (await authorized("backup", {}, 2)) notify("Backup saved");
+  });
+}
+function backups() {
+  const versions = data.versions;
+  content.replaceChildren(
+    el("small", "MANAGEMENT  /  RECOVERY"),
+    el("h1", "Backups"),
+    box(
+      el("h2", "Independent encrypted copy"),
+      el(
+        "p",
+        "Save a new file on a separate drive. Keep the original authentication factors safe. Windows account access does not transfer.",
+      ),
+      data.level === 4
+        ? el("strong", "Maximum Privacy blocks export.")
+        : backupButton(),
+    ),
+    box(
+      el("h2", "Automatic versions"),
+      el("strong", versionStatus()),
+      el(
+        "p",
+        "Previous snapshots share this wallet’s storage. These dates come from filenames and have not been verified.",
+      ),
+      button("Change retention in Security", () => navigate("Security")),
+    ),
+    el("h2", "Verify or restore"),
+    el(
+      "p",
+      "Lock the wallet and choose Import backup to verify an external file. Choose Previous versions on the unlock screen to restore a local snapshot. Restoration creates a separate wallet.",
+    ),
+    button("Lock for recovery", () => call("lock")),
+  );
+  if (versions?.count) {
+    content.append(el("h3", "Latest local versions"));
+    const list = el("ol");
+    for (const time of versions.dates)
+      list.append(el("li", new Date(time).toLocaleString()));
+    content.append(list);
+  }
 }
 function overview() {
   const live = data.records.filter((x) => !x.trash);
@@ -592,6 +691,12 @@ function overview() {
     );
   }
   content.append(cards);
+  content.append(
+    row(
+      el("strong", versionStatus()),
+      button("Manage backups", () => navigate("Backups")),
+    ),
+  );
   const soon = live
     .filter(
       (x) => x.expires && Date.parse(x.expires) <= Date.now() + 30 * 86400000,
@@ -1567,9 +1672,7 @@ function security() {
           notify("Encrypted export saved");
         }
       }),
-      button("Encrypted backup", async () => {
-        if (await authorized("backup", {}, 2)) notify("Backup saved");
-      }),
+      backupButton(),
     );
 }
 function settings() {

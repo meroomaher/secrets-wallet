@@ -140,7 +140,7 @@ strong {
 }
 footer:not(:empty) {
   position: fixed;
-  bottom: 12px;
+  bottom: 78px;
   right: 20px;
   background: var(--ink);
   color: var(--bg);
@@ -259,4 +259,52 @@ summary {
 .location small,
 .location p {
   margin: 0 0 4px;
+}
+article:has(> .wallet-status) {
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+article:has(> .wallet-status) > div:nth-last-child(2) {
+  flex: 1;
+  padding-bottom: 22px;
+}
+.wallet-status {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px 14px;
+  padding: 10px 12px;
+  font-size: 13px;
+  color: var(--sub);
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+html {
+  scroll-padding-bottom: 88px;
+}
+footer:not(:empty) {
+  z-index: 2;
+}
+.splash {
+  text-align: center;
+}
+.splash progress {
+  accent-color: var(--accent);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .splash img {
+    animation: glow 2s ease-in-out infinite alternate;
+  }
+  @keyframes glow {
+    from {
+      filter: drop-shadow(-10px 0 20px #8b5cf666);
+    }
+    to {
+      filter: drop-shadow(10px 0 24px #38bdf888);
+    }
+  }
 }

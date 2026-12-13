@@ -6,3 +6,8 @@ Coordinated wallet commits, guided setup, optional examples, RSA-OAEP unlock, in
 
 ### P5
 Encrypted profile revisions, project filtering, variable name search, structural dotenv edits, optional comment retention and missing-variable diagnostics. Fixed Windows line endings and PEM marker handling in CI.
+
+## Unreleased — recovery workspace
+- Added a Backups page, setup shortcut, local version summary and persistent wallet status.
+- Added locked verification of encrypted backups and separated it from explicit restoration.
+- Labeled startup progress for assistive technology and added reduced-motion-aware lighting.

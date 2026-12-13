@@ -39,4 +39,15 @@ function snapshot(root, id, bytes, count) {
   for (const expired of list(root, id).slice(count))
     fs.unlinkSync(path.join(dir, expired));
 }
-module.exports = { snapshot, list, directory };
+function inventory(root, id) {
+  try {
+    const names = list(root, id);
+    return {
+      count: names.length,
+      dates: names.slice(0, 30).map((x) => Number(x.slice(0, 13))),
+    };
+  } catch {
+    return null;
+  }
+}
+module.exports = { snapshot, list, directory, inventory };

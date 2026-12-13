@@ -13,3 +13,6 @@ studio.js handles profile validation, retention and scoped reads. Project paths 
 
 ## Wallet locations
 The main process holds one optional session-only root selected by native dialog while locked. Preferences remain in userData. Wallets, the empty SQLite writer lock and encrypted revisions follow the active root. SQLite uses an in-memory rollback journal for its empty transaction to avoid sidecar files. Snapshot durability still depends on atomic file replacement. The main process checks the directory marker on storage access and once per second while unlocked. A failed poll locks the session.
+
+## Recovery workspace
+The main process adds a summary of local pre-change versions to each session view. The summary includes a count and at most 30 timestamps, or null on a directory error. It refreshes on session updates. No backup paths or external backup ledger are stored. The locked verifyBackup IPC operation shares the native picker, size bounds, authenticated decoding and record validation with restore. It discards the decoded key and returns a boolean before the session or persistence path.

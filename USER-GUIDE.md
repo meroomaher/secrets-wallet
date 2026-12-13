@@ -49,3 +49,8 @@ Edit environment → Previous content → Load version into editor replaces the 
 Lock your wallet. Select **Choose folder** during setup or unlock. Pick a private local directory. Vault creates an **Auroras Wallets** subfolder or reopens one it recognizes. Keep the entire folder together, including the hidden marker. Choose the same location again after restart. **Use application data** returns to the default wallet list. Switching folders never moves existing wallets.
 
 Use portable authentication for these wallets. Windows account enrollment is unavailable here. Lock before disconnecting a drive. If the folder becomes unavailable, reconnect it and select it again. Keep independent encrypted backups on another device. Automatic versions share the wallet's drive.
+
+## Check your recovery plan
+Select **Open Backups after setup** or visit **Backups** in the sidebar. Use **Encrypted backup** to save a new file on a different device. Standard and High require confirmation with the wallet factors. Maximum Privacy blocks exports. The version count at the bottom covers local snapshots only and updates when wallet data refreshes.
+
+To test the copy, lock your wallet, choose **Import backup**, select the original authentication method and supply its factors. Choose **Verify backup only** and select the file. Verification clears the password field and leaves the wallet locked. To recover the contents, enter the original factors again and choose **Restore as new wallet**. Keep the original file until you have checked the restored records and attachments. Local snapshots can be restored through **Previous versions** on the unlock screen.

@@ -51,6 +51,7 @@ function sessionView() {
   return {
     ...r.view({ ...s.data, level: privacy.effective(s) }),
     savedLevel: s.data.level,
+    versions: historyStore.inventory(walletRoot(), s.id),
     temporary: s.temporary ?? null,
     policy: privacy.policy(s),
   };
@@ -288,7 +289,7 @@ async function action(op, a) {
         );
       } else {
         if (op === "revisions") return historyStore.list(walletRoot(), a.id);
-        check(["unlock", "restore", "revision"].includes(op));
+        check(["unlock", "restore", "revision", "verifyBackup"].includes(op));
         let file;
         if (op === "revision") {
           check(historyStore.list(walletRoot(), a.id).includes(a.revision));
@@ -304,9 +305,17 @@ async function action(op, a) {
         const bytes = v.read(file);
         const secret = credential(a.method, a.password);
         next = await v.decode(bytes, secret);
-        r.validate(next.data);
-        if (op === "restore" || op === "revision") {
+        try {
+          r.validate(next.data);
+          live();
+          if (op === "verifyBackup") return true;
+        } catch (error) {
           next.key.fill(0);
+          throw error;
+        } finally {
+          if (op !== "unlock") next.key.fill(0);
+        }
+        if (op === "restore" || op === "revision") {
           next = await v.create(next.data, secret);
         }
         if (op === "unlock") {

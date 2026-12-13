@@ -11,6 +11,7 @@ for (const action of [
   "unlock",
   "create",
   "restore",
+  "verifyBackup",
   "revision",
   "revisions",
   "retention",
