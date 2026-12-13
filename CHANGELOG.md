@@ -3,3 +3,6 @@ Local password wallets, dynamic records and attachments, privacy profiles, envir
 
 ## Continuation
 Coordinated wallet commits, guided setup, optional examples, RSA-OAEP unlock, installed Windows account integration, reusable templates, bulk organization, temporary privacy, timer limits, local password checks, expiry reminders and encrypted change history.
+
+### P5
+Encrypted profile revisions, project filtering, variable name search, structural dotenv edits, optional comment retention and missing-variable diagnostics. Fixed Windows line endings and PEM marker handling in CI.

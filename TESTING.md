@@ -10,3 +10,5 @@ Run the commands in BUILD-AND-RELEASE.md. Unit and integration tests use synthet
 - Check full installer hash and dependency provenance. Test system SSH deployment, elevation and hosts rollback only in a disposable VM after implementation. Never automate against real hosts files.
 
 On Windows the desktop test requests enrollment through real Electron safeStorage. File and confirmation dialogs are substituted for fixtures. Manually check warnings, cancellation, unavailable storage, account isolation, Windows ACLs and local writer contention. Playwright does not establish sandbox enforcement.
+
+Run node scripts/scan.js against the tracked checkout. Unit tests cover isolated parser markers, secret patterns, redacted profile history, malformed assignments, required keys, example sanitization and visual edits. Desktop screenshots now include studio.png with fictional data only.

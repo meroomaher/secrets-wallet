@@ -228,3 +228,25 @@ details {
 summary {
   cursor: pointer;
 }
+.studio-meta {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  gap: 12px;
+}
+.studio-source textarea {
+  font:
+    14px/1.6 Consolas,
+    monospace;
+  color: var(--ink);
+  min-height: 132px;
+  resize: vertical;
+}
+.row > label:has(select) {
+  width: auto;
+  flex: 1;
+  min-width: 130px;
+}
+.row > label select {
+  display: block;
+  width: 100%;
+}

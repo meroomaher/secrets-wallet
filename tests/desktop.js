@@ -79,7 +79,33 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Environment Studio");
     await click("New environment");
     await fill("Project / profile", "Atlas / development");
-    await fill("Raw dotenv", "ZONE=north");
+    await fill("Project", "Atlas");
+    await fill("Required names", "ZONE, REGION");
+    await fill("Raw dotenv", "ZONE=north # fixture comment");
+    await w.getByText("Missing required variables · REGION").waitFor();
+    await click("Preview example");
+    assert.equal((await w.locator("pre").textContent()).trim(), "ZONE=");
+    await click("Save environment");
+    await click("Atlas / development");
+    await click("Edit environment");
+    await fill("Raw dotenv", "ZONE=south");
+    await click("Save environment");
+    await click("Atlas / development");
+    await click("Edit environment");
+    await click("Load version into editor");
+    await w.getByText(/Previous content loaded/).waitFor();
+    assert.equal(
+      await w.getByPlaceholder("Raw dotenv").inputValue(),
+      "ZONE=north # fixture comment",
+    );
+    await fill("New variable name", "REGION");
+    await click("Add variable");
+    assert(
+      (await w.getByPlaceholder("Raw dotenv").inputValue()).includes("REGION="),
+    );
+    await w.evaluate(() => window.scrollTo(0, 0));
+    await w.screenshot({ path: "studio.png" });
+
     await click("Save environment");
     await click("SSH keys");
     await click("Generate or import key");
