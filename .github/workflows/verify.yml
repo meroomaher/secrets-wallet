@@ -32,9 +32,7 @@ jobs:
       - run: npm run lint
       - run: npm run check
       - name: Scan tracked files for key material and common token formats
-        shell: bash
-        run: |
-          if git grep -IlE -- '-----BEGIN (OPENSSH |RSA |EC )?PRIVATE KEY-----|gh[pousr]_[[:alnum:]]{36}|AKIA[0-9A-Z]{16}' ; then exit 1; fi
+        run: node scripts/scan.js
       - run: node --test --test-isolation=none --test-reporter=junit --test-reporter-destination=report.xml tests/*.test.js
       - if: runner.os == 'Linux'
         run: xvfb-run -a npm run desktop

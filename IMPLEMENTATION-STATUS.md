@@ -45,3 +45,6 @@ P4 temporary trust is main-process session state only. Timer overrides are encry
 All 23 core tests passed. Format, syntax, selected type checks and packaged Linux desktop test passed including all five profiles, replacement clipboard preservation, temporary trust ending on lock, local security review, expiration reminders, RSA migration and uncaught renderer error checks. Two earlier GUI assertions failed on the template accessible name and ambiguous collection text. Both were fixed and rerun. The audit numbers above are from the earlier dependency scan. No dependency versions were changed in this increment.
 
 GitHub still returned no refs on remote inspection and rejected the dry-run push for missing credentials. PR-DRAFT.md is a local draft. No remote change or Windows execution occurred.
+
+## Hosted verification
+The original push reached GitHub. Run 49109155330 failed Windows formatting and Linux secret detection. Checkout line endings are now pinned to LF. A filename-only scanner handles the isolated PEM parser constant and rejects raw markers and token fixtures.

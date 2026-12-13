@@ -3,10 +3,10 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 
 |ID|Phase|State and scope|Sources|Automation|Manual proof and open work|
 |---|---|---|---|---|---|
-|01|P0|Partial, local branch|AGENTS.md|Git checks|Remote write unavailable|
+|01|P0|Partial, local branch|AGENTS.md|Git checks|Feature branch push confirmed|
 |02|P0|Partial, offline desktop|main|E|Disconnected Windows run|
 |03|P0|Partial, modular JS|ARCHITECTURE.md|npm run check|Split main and UI controllers further|
-|04|P0|Partial, documentation and commits|*.md|git bundle verify|PR blocked, no remote base|
+|04|P0|Partial, documentation and commits|*.md|git bundle verify|Review against feature/offline-vault|
 |05|P1|Partial, SVG, ICO, themes|ui/logo.svg, style.css|E|DPI, light mark, installer art|
 |06|P1|Partial, indeterminate loading|ui/index.html|E startup|Verify slow start and screen reader|
 |07|P1|Partial, guided setup with fictional records and version retention|ui/app, records|R E|Custom storage location and advanced recovery missing|
@@ -49,7 +49,7 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |39|P12|Blocked, Windows build configuration|package.json|Workflow unrun|W both binaries|
 |40|P12|Partial, manual release strategy|BUILD-AND-RELEASE.md|—|Unsigned, no auto-update|
 |41|P11|Partial, unit, recovery and GUI|tests|C R T B E|W plus adverse cases|
-|42|P12|Unverified, build-only workflow|.github/workflows/verify.yml|Local equivalents only|Run hosted CI, protect version tags|
+|42|P12|Partial, build-only workflow and scanner regression tests|.github/workflows/verify.yml|Local equivalents only|Run hosted CI, protect version tags|
 |43–44|P0–12|Partial, local increments|ROADMAP.md, Git history|Local suite|No phase PRs or full acceptance|
 |45|P11|Open, release acceptance|TESTING.md|E subset|All missing capabilities and W|
 |46|P12|Partial delivery report|IMPLEMENTATION-STATUS.md|Archive checks|Windows and external review blocked|
