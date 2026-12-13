@@ -53,3 +53,10 @@ The original push reached GitHub. Run 49109155330 failed Windows formatting and 
 All 27 local core tests and the expanded Linux Electron workflow passed. The workflow edits a profile, checks required names, previews a sanitized example, restores earlier content, adds a variable and saves the result. The initial CI repair passed Ubuntu and both Windows test steps in run 49109436006. See Actions for the current packaging status.
 
 ![Environment Studio with fictional values](studio.png)
+
+## Portable storage increment on feature/portable-wallets
+Based on feature/environment-history. P1 and P3 remain partial. The Linux packaged desktop test created and reopened an external wallet, checked account enrollment denial, simulated folder removal by renaming the directory and returned to application data. The picker was stubbed. Physical USB removal and native Windows picker behavior remain unverified. A first run failed the concurrent writer test because the new sidecar guard also rejected SQLite's own temporary journal. Switching the empty lock transaction to memory journaling restored the lock test.
+
+![Portable folder setup with a temporary fixture](portable.png)
+
+Local validation passed 30 core tests, formatting and syntax checks, selected-module type checking, the tracked-file secret scan and the packaged Linux desktop flow.

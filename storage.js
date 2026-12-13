@@ -17,10 +17,13 @@ function walletPath(root, id) {
 // Keep this section synchronous so renderer events cannot interleave a commit.
 function exclusively(root, work) {
   const file = path.join(root, "writer.sqlite");
-  if (fs.existsSync(file)) check(fs.lstatSync(file).isFile());
+  const stat = fs.lstatSync(file, { throwIfNoEntry: false });
+  if (stat) check(stat.isFile() && stat.size === 0);
+  for (const suffix of ["-journal", "-wal", "-shm"])
+    check(!fs.lstatSync(file + suffix, { throwIfNoEntry: false }));
   const db = new DatabaseSync(file, { timeout: 0, allowExtension: false });
   try {
-    db.exec("BEGIN IMMEDIATE");
+    db.exec("PRAGMA journal_mode=MEMORY; BEGIN IMMEDIATE");
     return work();
   } finally {
     db.close();

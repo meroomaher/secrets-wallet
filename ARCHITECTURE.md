@@ -10,3 +10,6 @@ storage.js takes a short SQLite writer lock before rereading the current ciphert
 asymmetric.js handles AVR1 RSA-OAEP envelopes, account.js handles optional installed Windows account access and privacy.js enforces session and timer policy. audit.js records allowlisted content changes and checks passwords locally. Header-only rewrap preserves payload bytes. An enrolled Windows account triggers a full key replacement on authentication change.
 
 studio.js handles profile validation, retention and scoped reads. Project paths reuse the existing collection field. The renderer receives version IDs and timestamps, never history bodies in a normal view. The main process computes searchable variable names in memory. The profile ID and dotenv field ID survive edits and restoration. The existing 16 MiB snapshot cap includes history.
+
+## Wallet locations
+The main process holds one optional session-only root selected by native dialog while locked. Preferences remain in userData. Wallets, the empty SQLite writer lock and encrypted revisions follow the active root. SQLite uses an in-memory rollback journal for its empty transaction to avoid sidecar files. Snapshot durability still depends on atomic file replacement. The main process checks the directory marker on storage access and once per second while unlocked. A failed poll locks the session.

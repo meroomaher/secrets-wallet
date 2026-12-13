@@ -303,6 +303,48 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       assert.equal(await w.getByText("Enroll Windows account").count(), 0);
       assert((await w.evaluate(() => window.vault.accountEnroll())).error);
     }
+    // Portable storage
+    assert(
+      (await w.evaluate(() => window.vault.location({ external: false })))
+        .error,
+    );
+    await app.evaluate(({ dialog }, folder) => {
+      dialog.showOpenDialogSync = (_, opts) =>
+        opts.properties.includes("openDirectory") ? [folder] : undefined;
+    }, files);
+    await click("Lock");
+    await click("Choose folder");
+    await w.getByText("PORTABLE WALLET FOLDER", { exact: true }).waitFor();
+    await w.screenshot({ path: "portable.png" });
+    await fill("Wallet name", "Travel fixture");
+    await click("Continue");
+    await fill("Master password", pass);
+    await fill("Confirm password", pass);
+    await click("Continue");
+    await click("Continue");
+    await click("Create wallet");
+    const travel = w.getByText("Travel fixture", { exact: true });
+    await travel.waitFor();
+    assert((await w.evaluate(() => window.vault.accountEnroll())).error);
+    const media = path.join(files, "Auroras Wallets");
+    const ids = fs.readdirSync(media).filter((x) => x.endsWith(".aurvault"));
+    assert.equal(ids.length, 1);
+    assert(
+      !fs.readFileSync(path.join(media, ids[0])).includes("Travel fixture"),
+    );
+    await click("Lock");
+    await click("Use application data");
+    await w.getByText("WALLET STORAGE", { exact: true }).waitFor();
+    await click("Choose folder");
+    await w.getByText("PORTABLE WALLET FOLDER", { exact: true }).waitFor();
+    await fill("Master password", pass);
+    await click("Unlock");
+    await travel.waitFor();
+    fs.renameSync(media, media + "-removed");
+    await w.getByText(/Storage unavailable/).waitFor();
+    assert.equal(await travel.count(), 0);
+    await click("Use application data");
+    await w.getByText("WALLET STORAGE", { exact: true }).waitFor();
     assert.deepEqual(failures, []);
     console.log("desktop passed");
   } finally {

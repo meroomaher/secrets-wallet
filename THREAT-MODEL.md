@@ -10,3 +10,6 @@ An optional local OS-protected copy of a wallet key allows any process acting as
 
 ## Environment history
 Past dotenv text is as sensitive as current content. Retain only a bounded number of prior versions inside the encrypted snapshot. Never return old text through search, normal views or metadata. Require a live authorized session and current record identity for a history read. Old links refer to present wallet fields. Examples must remove all values and require review of retained comments, which can also contain credentials.
+
+## Portable folders
+Only a native directory picker can select an external wallet root, and only while locked. Treat removable media as untrusted. Reject symbolic links within managed storage, reject reused or redirected roots after device replacement and never fall back silently on write. Revalidate location on access. An active local adversary can still race path checks. Use only private, trusted, local filesystems with reliable locks. Do not place account credentials on external media.

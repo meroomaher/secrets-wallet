@@ -250,3 +250,13 @@ summary {
   display: block;
   width: 100%;
 }
+.location {
+  border-block: 1px solid var(--line);
+  padding: 10px 0;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+}
+.location small,
+.location p {
+  margin: 0 0 4px;
+}
