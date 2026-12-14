@@ -930,29 +930,29 @@ function help() {
     el("small", "Built with Electron, Node.js, hash-wasm and sshpk."),
   );
 }
+const metadata = ({
+  id,
+  title,
+  category,
+  favorite,
+  collection,
+  tags,
+  description,
+  expires,
+  updated,
+}) => ({
+  id,
+  title,
+  category,
+  favorite,
+  collection,
+  tags,
+  description,
+  expires,
+  updated,
+});
 function overview() {
   const panel = document.createElement("veyra-overview");
-  const metadata = ({
-    id,
-    title,
-    category,
-    favorite,
-    collection,
-    tags,
-    description,
-    expires,
-    updated,
-  }) => ({
-    id,
-    title,
-    category,
-    favorite,
-    collection,
-    tags,
-    description,
-    expires,
-    updated,
-  });
   const commands = {
     "New server": () => editor(undefined, undefined, "Linux server"),
     "Generate password": () => navigate("Generators"),
@@ -989,148 +989,42 @@ function summary(r) {
   );
 }
 function records(scope) {
-  content.replaceChildren(el("h1", scope));
-  if (scope === "Environment Studio")
-    content.append(
-      button("New environment", () => environment(""), true),
-      button("Import .env", () => importEnv()),
-    );
-  if (scope === "SSH keys")
-    content.append(button("Generate or import key", ssh, true));
-  const candidates = data.records.filter(
-    (x) =>
-      x.trash === (scope === "Trash") &&
-      (scope !== "Favorites" || x.favorite) &&
-      (scope !== "Servers" || /server/i.test(x.category)) &&
-      (scope !== "Environment Studio" || x.category === "Environment") &&
-      (scope !== "SSH keys" || x.category === "SSH key"),
-  );
-  const categories = [...new Set(candidates.map((x) => x.category))].sort();
-  const paths = new Set();
-  for (const x of candidates) {
-    if (!x.collection) continue;
-    const parts = x.collection.split("/");
-    for (let i = 1; i <= parts.length; i++)
-      paths.add(parts.slice(0, i).join("/"));
-  }
-  const collections = [...paths].sort();
-  const byCategory = select(
-    ["All categories", ...categories],
-    "All categories",
-  );
-  const byCollection = select(
-    ["All collections", "Unfiled", ...collections],
-    "All collections",
-  );
-  const order = select(["Best match", "Title", "Last modified"], "Best match");
-  const display = select(["List", "Grid"], "List");
-  const bulk = el("div"),
-    results = el("div");
-  content.append(
-    row(
-      label("Category filter", byCategory),
-      label(
-        scope === "Environment Studio" ? "Project filter" : "Collection filter",
-        byCollection,
-      ),
-      label("Order", order),
-      label("Layout", display),
-    ),
-    bulk,
-    results,
-  );
-  function render() {
-    results.replaceChildren();
-    bulk.replaceChildren();
-    results.className = display.value === "Grid" ? "record-grid" : "";
-    const term = query.trim().toLowerCase();
-    const matches = [];
-    for (const x of candidates) {
-      if (byCategory.selectedIndex && x.category !== byCategory.value) continue;
-      if (byCollection.selectedIndex === 1 && x.collection) continue;
-      if (
-        byCollection.selectedIndex > 1 &&
-        x.collection !== byCollection.value &&
-        !x.collection.startsWith(byCollection.value + "/")
-      )
-        continue;
-      const title = x.title.toLowerCase();
-      const rank = !term
-        ? 0
-        : title === term
-          ? 4
-          : title.startsWith(term)
-            ? 3
-            : title.includes(term)
-              ? 2
-              : [
-                    x.description,
-                    x.collection,
-                    x.category,
-                    x.tags,
-                    ...(x.variables || []),
-                    ...x.fields.flatMap((f) => [f.key, f.file]),
-                  ]
-                    .join(" ")
-                    .toLowerCase()
-                    .includes(term)
-                ? 1
-                : -1;
-      if (rank >= 0) matches.push({ x, rank });
-    }
-    matches.sort((a, b) =>
-      order.selectedIndex === 0
-        ? b.rank - a.rank
-        : order.selectedIndex === 1
-          ? a.x.title.localeCompare(b.x.title)
-          : b.x.updated.localeCompare(a.x.updated),
-    );
-    const selected = new Set();
-    function refresh() {
-      bulk.replaceChildren();
-      if (!selected.size) return;
-      const field = input("Collection path or tag");
-      const apply = (kind) =>
-        mutate("organize", { ids: [...selected], kind, value: field.value });
-      bulk.append(
-        row(
-          el("b", selected.size + " selected"),
-          field,
-          button("Move to collection", () => apply("collection")),
-          button("Add tag", () => apply("tag")),
-        ),
+  const panel = el("veyra-browser");
+  panel.model = {
+    scope,
+    query,
+    records: data.records.map((record) => ({
+      ...metadata(record),
+      trash: record.trash,
+      // Limit the browser index to metadata even in Trusted Workspace.
+      names: query.trim()
+        ? [
+            ...(record.variables || []),
+            ...record.fields.flatMap((field) => [field.key, field.file]),
+          ]
+        : [],
+    })),
+    open: (id) => {
+      const record = data.records.find(
+        (item) => item.id === id && item.trash === (scope === "Trash"),
       );
-    }
-    if (!matches.length) results.append(el("p", "No matching records."));
-    let offset = 0;
-    function more() {
-      matches.slice(offset, offset + 50).forEach(({ x }) => {
-        const card = summary(x);
-        if (!x.trash) {
-          const mark = input("Select " + x.title, "", "checkbox");
-          mark.onchange = () => {
-            if (mark.checked) selected.add(x.id);
-            else selected.delete(x.id);
-            refresh();
-          };
-          card.firstChild.prepend(mark);
-        }
-        results.append(card);
-      });
-      offset += 50;
-      if (offset < matches.length) {
-        const b = button("Load more", () => {
-          b.remove();
-          more();
-        });
-        results.append(b);
+      if (record) return detail(record);
+    },
+    run: (operation) => {
+      switch (operation) {
+        case "New environment":
+          return environment("");
+        case "Import .env":
+          return importEnv();
+        case "Generate or import key":
+          return ssh();
       }
-    }
-    more();
-  }
-  for (const control of [byCategory, byCollection, order, display])
-    control.onchange = render;
-  render();
+    },
+    organize: (ids, kind, value) => mutate("organize", { ids, kind, value }),
+    failure: () =>
+      notify("Unable to complete. Check credentials, input and file limits."),
+  };
+  content.replaceChildren(panel);
 }
 async function mutate(op, args) {
   const next = await call(op, args);

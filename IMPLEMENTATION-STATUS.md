@@ -114,3 +114,7 @@ Angular renders the active wallet button, navigation toggle, privacy selector, l
 ## Setup and unlock migration
 
 Angular renders the four-step wizard, unlock, restore and unavailable-storage layouts. Native controls stay with the existing authentication and storage adapter. The component clears password inputs on teardown. Linux Electron smoke verified matching-password validation, Back, creation, lock, switching to restore and back, wrong password rejection and Enter to unlock. The initial wizard matched the fictional baseline pixel for pixel. Backup restoration, Windows account unlock and unavailable storage were not exercised in this run.
+
+## Record browser migration
+
+Angular handles scoped lists, ranking, filters, list/grid rendering, 50-item pages and bulk selection. The adapter passes record metadata and searchable names only. Linux Electron smoke verified favorites, nested collection move and filter, grid, trash and restore, metadata search with Trusted Workspace enabled, environment variable names and the SSH list. Unit suite 35/35. Large-list paging, full desktop suite and native Windows checks pending. Detail and editor remain JavaScript.

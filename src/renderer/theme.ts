@@ -1,3 +1,4 @@
+import { registerBrowser } from "./browser";
 import { registerSetup } from "./setup";
 import { registerToolbar } from "./toolbar";
 import { registerSidebar } from "./sidebar";
@@ -103,3 +104,4 @@ registerOverview(application);
 registerSidebar(application);
 registerToolbar(application);
 registerSetup(application);
+registerBrowser(application);
