@@ -36,3 +36,6 @@ Encrypted profile revisions, project filtering, variable name search, structural
 
 ## Veyra
 The public app name is now Veyra by Auroras Technologies. Windows builds use Veyra-Setup-x64.exe and Veyra-Portable-x64.exe. Existing storage locations, app ID and cryptographic identifiers remain unchanged.
+
+## Veyra appearance
+Soft pink and violet gradients and localized highlights in both themes. Refreshed onboarding and overview screenshots.
