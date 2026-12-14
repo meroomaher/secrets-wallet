@@ -31,14 +31,13 @@ Use local checks instead of Actions for new increments. Validate the Windows ZIP
 
 ## Remaining renderer migration
 
-Eight groups were identified after the browser migration. Record detail and editor layouts now use Angular with native field controls. Seven groups remain, in suggested order.
+Migrated layouts now include record detail and editing, wallet management, backups, transfers, Environment Studio, generators and SSH key management. Native inputs and existing JavaScript adapters still handle sensitive operations and variable rows.
 
-1. Wallet management, backups, import and export.
-2. Environment Studio.
-3. Generators and SSH key management.
-4. SSH configuration and hosts management.
-5. Security Center and settings.
-6. Recently Used and Quick Access.
-7. Help, shell cleanup and integration checks for the remaining JavaScript adapters.
+Four renderer groups remain.
+
+1. SSH configuration and hosts management.
+2. Security Center and settings.
+3. Recently Used and Quick Access.
+4. Help, shell cleanup and integration checks for remaining JavaScript adapters.
 
 These are renderer milestones. Original P0–P12 acceptance, security review and Windows validation are tracked separately.

@@ -181,6 +181,19 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w.getByText("No matching records.").waitFor();
     await click("All secrets");
     await w.getByLabel("Select Atlas staging").waitFor();
+    await click("Generators");
+    await w.getByLabel("Generator type").selectOption("hex");
+    await click("Generate");
+    await w.locator("veyra-generator pre").waitFor();
+    assert(
+      await w
+        .locator("veyra-generator pre")
+        .evaluate((e) => /^[a-f0-9]{64}$/.test(e.textContent)),
+    );
+    await w.getByLabel("Generator type").selectOption("UUID");
+    await click("Save as record");
+    assert.equal(await w.getByPlaceholder("Field name").inputValue(), "hex");
+    await click("Cancel");
     await click("Environment Studio");
     await click("New environment");
     await fill("Project / profile", "Atlas / development");

@@ -1,3 +1,7 @@
+import { registerPage } from "./page";
+import { Wallets, Backups, Transfers } from "./wallets";
+import { Studio } from "./studio";
+import { Generator, SSH } from "./generators";
 import { registerRecords } from "./record";
 import { registerBrowser } from "./browser";
 import { registerSetup } from "./setup";
@@ -107,3 +111,9 @@ registerToolbar(application);
 registerSetup(application);
 registerBrowser(application);
 registerRecords(application);
+registerPage(application, "veyra-wallets", Wallets);
+registerPage(application, "veyra-backups", Backups);
+registerPage(application, "veyra-transfers", Transfers);
+registerPage(application, "veyra-studio", Studio);
+registerPage(application, "veyra-generator", Generator);
+registerPage(application, "veyra-ssh", SSH);

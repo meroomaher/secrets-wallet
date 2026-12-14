@@ -61,3 +61,6 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |7,15|P1|Angular setup and unlock UI, existing authentication adapter|src/renderer/setup.ts and ui/app.js|tests/desktop.js|Verify alternative factors, portable storage and Windows startup|
 |10,12,13|P3|Angular record browser, JS detail and editor|src/renderer/browser.ts and ui/app.js|tests/desktop.js|Check large lists, bulk tags and Windows scaling|
 |10,11,16|P3|Angular detail and editor layouts, native field controls|src/renderer/record.ts and ui/app.js|tests/desktop.js|Check restrictive profiles, attachment export and native Windows rendering|
+|9,27,28|P9|Angular wallet, backup and transfer layouts|src/renderer/wallets.ts and ui/app.js|tests/desktop.js|Windows switching and full restore|
+|18–21|P5|Angular Studio layout with native editor controls|src/renderer/studio.ts and ui/app.js|tests/desktop.js|Compare, history, links and scaling|
+|22,26|P6–P7|Angular generation and key forms|src/renderer/generators.ts and ui/app.js|tests/desktop.js|Key import and Windows verification|

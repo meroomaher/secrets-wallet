@@ -13,8 +13,7 @@ let info,
   page = "Overview",
   content,
   query = "",
-  noticeTimer,
-  hideTimer;
+  noticeTimer;
 function el(tag, ...children) {
   const e = document.createElement(tag);
   e.append(...children);
@@ -595,7 +594,6 @@ const templates = {
 };
 let collapsed = false;
 function navigate(target) {
-  clearTimeout(hideTimer);
   page = target === "Open" || target === "Search" ? "All secrets" : target;
   query = "";
   const nav = document.createElement("aside", { is: "veyra-sidebar" });
@@ -691,88 +689,37 @@ function navigate(target) {
   else if (page === "Overview") overview();
   else records(page);
 }
+function showPage(name, model) {
+  const panel = el(name);
+  panel.model = { failure: recordFailure, ...model };
+  content.replaceChildren(panel);
+}
 function walletManager(preferred) {
-  const active = data.walletId;
   const badge = badgePicker(data.badge);
-  const others = info.wallets.filter((id) => id !== active);
-  const picker = select(others, preferred || others[0]);
-  const copyName = input("Name for duplicate");
-  content.replaceChildren(
-    el("small", "MANAGEMENT  /  WALLETS"),
-    el("h1", "Wallets"),
-    box(
-      el("small", "ACTIVE WALLET"),
-      row(
-        badge.control,
-        el("h2", data.name),
-        button("Save icon", async () => {
-          await mutate("rename", { name: data.name, badge: badge.result });
-          notify("Icon saved");
-        }),
-      ),
-      el("p", active),
-      el("p", info.location),
-      row(
-        button("Lock and create wallet", () =>
-          call("lock", { target: "create" }),
-        ),
-        button("Lock and import backup", () =>
-          call("lock", { target: "restore" }),
-        ),
-        button("Manage authentication", () => navigate("Security")),
-      ),
-    ),
-    box(
-      el("h2", "Switch wallet"),
-      el(
-        "p",
-        "Switching locks the current wallet. Other wallet names stay encrypted until unlock.",
-      ),
-      others.length
-        ? row(
-            label("Destination wallet ID", picker),
-            button(
-              "Lock and switch",
-              () => call("lock", { target: picker.value }),
-              true,
-            ),
-          )
-        : el("small", "No other wallets in this folder."),
-    ),
-    box(
-      el("h2", "Duplicate wallet"),
-      el(
-        "p",
-        "The copy uses a fresh encryption key and the same portable authentication factors. It includes trash, attachments and environment history. Windows enrollment, audit history and previous wallet versions stay here.",
-      ),
-      data.savedLevel === 4
-        ? el("strong", "Maximum Privacy blocks duplication.")
-        : row(
-            copyName,
-            button(
-              "Create duplicate",
-              async () => {
-                if (
-                  !copyName.value.trim() ||
-                  copyName.value.trim() === data.name
-                )
-                  return notify("Choose a different wallet name.");
-                const id = await authorized(
-                  "duplicateWallet",
-                  { name: copyName.value },
-                  0,
-                );
-                info = await call("list");
-                walletManager(id);
-                notify(
-                  "Copy created and selected. The original is still open.",
-                );
-              },
-              true,
-            ),
-          ),
-    ),
-  );
+  const others = info.wallets.filter((id) => id !== data.walletId);
+  showPage("veyra-wallets", {
+    name: data.name,
+    id: data.walletId,
+    location: info.location,
+    badge: badge.control,
+    others,
+    preferred: preferred || others[0],
+    restricted: data.savedLevel === 4,
+    saveIcon: async () => {
+      await mutate("rename", { name: data.name, badge: badge.result });
+      notify("Icon saved");
+    },
+    lock: (target) => call("lock", { target }),
+    security: () => navigate("Security"),
+    duplicate: async (name) => {
+      if (!name.trim() || name.trim() === data.name)
+        return notify("Choose a different wallet name.");
+      const id = await authorized("duplicateWallet", { name }, 0);
+      info = await call("list");
+      walletManager(id);
+      notify("Copy created and selected. The original is still open.");
+    },
+  });
 }
 function versionStatus() {
   const versions = data.versions;
@@ -794,43 +741,15 @@ function backupButton() {
   });
 }
 function backups() {
-  const versions = data.versions;
-  content.replaceChildren(
-    el("small", "MANAGEMENT  /  RECOVERY"),
-    el("h1", "Backups"),
-    box(
-      el("h2", "Independent encrypted copy"),
-      el(
-        "p",
-        "Save a new file on a separate drive. Keep the original authentication factors safe. Windows account access does not transfer.",
-      ),
-      data.level === 4
-        ? el("strong", "Maximum Privacy blocks export.")
-        : backupButton(),
+  showPage("veyra-backups", {
+    status: versionStatus(),
+    dates: (data.versions?.dates || []).map((time) =>
+      new Date(time).toLocaleString(),
     ),
-    box(
-      el("h2", "Automatic versions"),
-      el("strong", versionStatus()),
-      el(
-        "p",
-        "Previous snapshots share this wallet’s storage. These dates come from filenames and have not been verified.",
-      ),
-      button("Change retention in Security", () => navigate("Security")),
-    ),
-    el("h2", "Verify or restore"),
-    el(
-      "p",
-      "Lock the wallet and choose Import backup to verify an external file. Choose Previous versions on the unlock screen to restore a local snapshot. Restoration creates a separate wallet.",
-    ),
-    button("Lock for recovery", () => call("lock")),
-  );
-  if (versions?.count) {
-    content.append(el("h3", "Latest local versions"));
-    const list = el("ol");
-    for (const time of versions.dates)
-      list.append(el("li", new Date(time).toLocaleString()));
-    content.append(list);
-  }
+    backup: data.level === 4 ? null : backupButton(),
+    security: () => navigate("Security"),
+    lock: () => call("lock"),
+  });
 }
 // This list belongs only to the current renderer. Lock reloads the document.
 let recentIds = [];
@@ -1250,71 +1169,18 @@ function editor(record, initial, preset = "Generic secret") {
   content.replaceChildren(panel);
 }
 function generator() {
-  const kind = select(
-      ["password", "UUID", "hex", "base64", "base64url"],
-      "password",
-    ),
-    length = input("Length", "32", "number"),
-    out = el("div");
-  content.replaceChildren(
-    el("h1", "Generators"),
-    el("p", "12–128 characters for passwords or bytes for encoded output."),
-    row(
-      kind,
-      length,
-      button(
-        "Generate",
-        async () => {
-          const value = await call("generate", {
-            kind: kind.value,
-            length: Number(length.value),
-          });
-          out.replaceChildren(
-            box(
-              el("pre", value),
-              button("Save as record", () =>
-                editor(null, [{ key: kind.value, value }]),
-              ),
-            ),
-          );
-          if (data.level < 4)
-            out.append(button("Copy", () => call("copyGenerated")));
-          if (data.level >= 2)
-            hideTimer = setTimeout(
-              () => out.replaceChildren(),
-              data.policy.reveal * 1000,
-            );
-        },
-        true,
-      ),
-    ),
-    out,
-  );
+  showPage("veyra-generator", {
+    generate: (kind, length) => call("generate", { kind, length }),
+    save: (kind, value) => editor(null, [{ key: kind, value }]),
+    canCopy: data.level < 4,
+    copy: () => call("copyGenerated"),
+    timeout: data.level >= 2 ? data.policy.reveal * 1000 : 0,
+  });
 }
 function ssh() {
-  const name = input("Key name"),
-    algorithm = select(["ed25519", "rsa3072", "rsa4096"], "ed25519"),
-    pem = input("Paste private key to import instead", "", "area");
-  content.replaceChildren(
-    el("h1", "SSH key pair"),
-    el(
-      "p",
-      "Imported and generated private keys are protected by the wallet. Individual exports have no passphrase.",
-    ),
-    name,
-    algorithm,
-    pem,
-    button(
-      "Save key pair",
-      () =>
-        mutate("ssh", {
-          name: name.value,
-          algorithm: algorithm.value,
-          pem: pem.value,
-        }),
-      true,
-    ),
-  );
+  showPage("veyra-ssh", {
+    save: (name, algorithm, pem) => mutate("ssh", { name, algorithm, pem }),
+  });
 }
 function importEnv() {
   const file = input("Choose dotenv file", "", "file");
@@ -1594,49 +1460,41 @@ function environment(source, record) {
       }),
     );
   });
-  content.replaceChildren(
-    el("h1", "Environment Studio"),
-    el("p", "Editor shows plaintext. Review comments before sharing examples."),
-    group(
-      "studio-meta",
+  let timer;
+  showPage("veyra-studio", {
+    meta: [
       label("Project", project),
       label("Profile", title),
       label("Required names, comma separated", required),
-    ),
-    checks,
-    historyPanel,
-    Object.assign(
-      el("details", el("summary", "Raw dotenv"), group("studio-source", raw)),
-      { className: "raw-editor" },
-    ),
-    row("Keep reviewed comments", comments),
-    row(
-      button("Save environment", () => save(false), true),
-      compare,
-      button("Preview example", () =>
-        preview.replaceChildren(
-          el("pre", exampleText(parseEnv(sourceText()), comments.checked)),
-          button("Save example", () => save(true)),
-        ),
-      ),
-    ),
+    ],
+    diagnostics: [checks, historyPanel],
+    raw,
+    comments,
+    compare,
     preview,
-    el("h2", "Variables"),
-    row(
-      search,
-      add,
-      button("Add variable", () => {
-        if (edit("add", null, add.value)) {
-          add.value = "";
-          search.value = "";
-          render();
-        }
-      }),
-    ),
-    visual,
-  );
+    inputs: [search, add],
+    rows: visual,
+    save: () => save(false),
+    example: () =>
+      preview.replaceChildren(
+        el("pre", exampleText(parseEnv(sourceText()), comments.checked)),
+        button("Save example", () => save(true)),
+      ),
+    add: () => {
+      if (edit("add", null, add.value)) {
+        add.value = "";
+        search.value = "";
+        render();
+      }
+    },
+    dispose: () => {
+      clearTimeout(timer);
+      raw.value = "";
+      visual.replaceChildren();
+      preview.replaceChildren();
+    },
+  });
   if (data.level >= 2) {
-    let timer;
     const reset = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
@@ -1852,63 +1710,43 @@ function security() {
       ),
     ),
   );
-  appendExports(next, repeat, method, security);
+  content.append(...exportButtons(next, repeat, method, security));
 }
 function transfers() {
-  content.replaceChildren(
-    el("small", "MANAGEMENT  /  TRANSFER"),
-    el("h1", "Import and Export"),
-    box(
-      el("h2", "Import an encrypted wallet"),
-      el(
-        "p",
-        "Lock first, then verify or restore an .aurvault file as a separate wallet. The current wallet stays unchanged.",
-      ),
-      button("Lock and choose wallet", () =>
-        call("lock", { target: "restore" }),
-      ),
-    ),
-  );
-  if (data.level === 4) {
-    content.append(el("strong", "Maximum Privacy blocks exports."));
-    return;
-  }
   const next = input("Export password", "", "password"),
     repeat = input("Confirm export password", "", "password");
   const { method, generate } = factorsPicker(next, repeat);
-  content.append(
-    el("h2", "Export the full wallet"),
-    el(
-      "p",
-      "Includes trash, attachments and history. Choose new protection for an encrypted copy. Encrypted backup keeps the current portable factors. JSON exposes all values and cannot be imported here.",
-    ),
-    label("Export protection", method),
-    generate,
-    row(next, repeat),
-  );
-  appendExports(next, repeat, method, transfers);
+  showPage("veyra-transfers", {
+    lock: () => call("lock", { target: "restore" }),
+    protection: [label("Export protection", method), generate],
+    passwords: [next, repeat],
+    actions: exportButtons(next, repeat, method, transfers),
+    dispose: () => {
+      next.value = repeat.value = "";
+    },
+  });
 }
-function appendExports(next, repeat, method, refresh) {
-  if (data.level < 4)
-    content.append(
-      button("Export JSON (plaintext)", async () => {
-        if (await authorized("exportJSON", {}, 2)) notify("JSON saved");
-      }),
-      button("Export encrypted copy", async () => {
-        if (next.value !== repeat.value) return notify("Passwords must match");
-        if (
-          await authorized(
-            "exportEncrypted",
-            { next: next.value, method: method.selectedIndex },
-            2,
-          )
-        ) {
-          refresh();
-          notify("Encrypted export saved");
-        }
-      }),
-      backupButton(),
-    );
+function exportButtons(next, repeat, method, refresh) {
+  if (data.level >= 4) return [];
+  return [
+    button("Export JSON (plaintext)", async () => {
+      if (await authorized("exportJSON", {}, 2)) notify("JSON saved");
+    }),
+    button("Export encrypted copy", async () => {
+      if (next.value !== repeat.value) return notify("Passwords must match");
+      if (
+        await authorized(
+          "exportEncrypted",
+          { next: next.value, method: method.selectedIndex },
+          2,
+        )
+      ) {
+        refresh();
+        notify("Encrypted export saved");
+      }
+    }),
+    backupButton(),
+  ];
 }
 function settings() {
   const close = select(["ask", "exit", "tray"], info.settings.close),

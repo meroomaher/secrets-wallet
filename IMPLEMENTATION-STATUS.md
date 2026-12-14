@@ -122,3 +122,9 @@ Angular handles scoped lists, ranking, filters, list/grid rendering, 50-item pag
 ## Record detail and editor
 
 Angular renders the layouts, templates, action buttons and metadata form structure. Native controls still handle individual field actions and values. Teardown clears editor field copies, detaches controls and cancels reveal timers. Linux Electron with fictional data verified creation, field movement, masking, individual and bulk reveals, clipboard, empty template values, attachment retention across edit, unchanged secret retention, trash and restore. Full desktop and Windows runs remain pending.
+
+## Wallet, Studio and generator layouts
+
+Six Angular layouts share a typed page lifecycle. Native authentication controls, dotenv editing, comparison, and privileged operations remain in their existing adapters. Generator save uses the algorithm selected at generation time and clears displayed results on teardown.
+
+Linux Electron checks covered icon save, generating hex and changing the selector before saving to the editor, raw and visual dotenv editing, sanitized preview, environment save, Ed25519 generation, encrypted backup and export, restore entry and backup verification. An initial backup test incorrectly targeted protected application storage. Repeating with an independent temporary directory passed. Unit suite 35/35. Full desktop, visual parity, actual restore, SSH import and Windows verification remain pending for this batch.
