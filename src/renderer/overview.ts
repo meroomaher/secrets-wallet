@@ -1,12 +1,9 @@
+import { Command } from "./command";
 import {
   ApplicationRef,
   Component,
   ComponentRef,
   createComponent,
-  Directive,
-  ElementRef,
-  inject,
-  input,
 } from "@angular/core";
 
 interface Entry {
@@ -49,20 +46,7 @@ interface Dashboard {
   run: (name: Action) => unknown;
   open: (id: string) => unknown;
 }
-declare const symbols: Record<string, string>;
-declare function glyph(key: string): SVGElement;
 declare function notify(message: string): void;
-
-@Directive({ selector: "button[command]" })
-class Command {
-  command = input.required<string>();
-  private button = inject(ElementRef<HTMLButtonElement>).nativeElement;
-  ngOnInit() {
-    const name = this.command();
-    if (Object.hasOwn(symbols, name)) this.button.prepend(glyph(symbols[name]));
-    this.button.append(name);
-  }
-}
 
 @Component({
   selector: "veyra-overview",

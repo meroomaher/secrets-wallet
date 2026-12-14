@@ -56,3 +56,4 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |47|P0|Implemented, inspected empty remote and initialized locally|Git history|Git status|Reconcile future remote changes|
 |5,36|P1|Partial Angular theme migration|src/renderer/theme.ts|tests/desktop.js|Compare setup and overview at Windows DPI settings. Remaining screens use JS.|
 |29|P1|Angular overview, partial migration|src/renderer/overview.ts and ui/app.js|tests/desktop.js|Check empty state, expiration and Windows scaling|
+|8|P1|Angular sidebar, JS routing|src/renderer/sidebar.ts and ui/app.js|tests/desktop.js|Verify all destinations and Windows scaling|

@@ -714,50 +714,11 @@ function navigate(target) {
   clearTimeout(hideTimer);
   page = target === "Open" || target === "Search" ? "All secrets" : target;
   query = "";
-  const nav = el(
-    "aside",
-    row(
-      Object.assign(el("img"), { src: "icon.png", width: 38, alt: "" }),
-      el("b", "Veyra"),
-    ),
-    el("small", "WORKSPACE"),
-  );
-  nav.setAttribute("role", "navigation");
-  nav.setAttribute("aria-label", "Workspace");
+  const nav = document.createElement("aside", { is: "veyra-sidebar" });
   nav.id = "workspace-nav";
-  for (const item of [
-    "Overview",
-    "All secrets",
-    "Favorites",
-    "Collections",
-    "Servers",
-    "Recently Used",
-    "Trash",
-    "TOOLS",
-    "Environment Studio",
-    "SSH keys",
-    "SSH configuration",
-    "Hosts files",
-    "Generators",
-    "MANAGEMENT",
-    "Wallets",
-    "Import and Export",
-    "Backups",
-    "Security",
-    "Settings",
-    "Help and About",
-  ]) {
-    if (item === item.toUpperCase()) {
-      nav.append(el("small", item));
-      continue;
-    }
-    const b = button(item, () => navigate(item));
-    if (item === page) {
-      b.className = "active";
-      b.setAttribute("aria-current", "page");
-    }
-    nav.append(b);
-  }
+  nav.current = page;
+  nav.select = navigate;
+  nav.failed = () => notify("Unable to open this page.");
   const bar = el(
     "div",
     el(

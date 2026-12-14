@@ -1,3 +1,4 @@
+import { registerSidebar } from "./sidebar";
 import { registerOverview } from "./overview";
 import {
   Component,
@@ -97,3 +98,4 @@ customElements.define(
   },
 );
 registerOverview(application);
+registerSidebar(application);

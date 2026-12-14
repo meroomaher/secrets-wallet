@@ -67,6 +67,19 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       await w.locator('[aria-current="page"]').innerText(),
       "Overview",
     );
+    const sidebar = w.locator("#workspace-nav");
+    const collapse = w.getByRole("button", { name: "Toggle navigation" });
+    assert.equal(await sidebar.locator("button").count(), 18);
+    await collapse.press("Enter");
+    await sidebar.waitFor({ state: "hidden" });
+    await collapse.press("Space");
+    await sidebar.waitFor();
+    await sidebar.getByText("Favorites", { exact: true }).press("Enter");
+    await sidebar
+      .locator('[aria-current="page"]')
+      .filter({ hasText: "Favorites" })
+      .waitFor();
+    await sidebar.getByText("Overview", { exact: true }).press("Space");
     await w.keyboard.press("Control+k");
     assert(
       await w

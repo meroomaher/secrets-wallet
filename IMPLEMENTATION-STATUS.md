@@ -102,3 +102,7 @@ Theme switcher migrated to strict TypeScript, Angular and Tailwind utilities. Li
 ## Overview migration
 
 Angular now renders overview counts, shortcuts, backup status, expiration alerts and recent lists. The JS adapter passes display metadata and resolves record IDs against live records. Linux Electron smoke checked six shortcuts, All secrets navigation and return. Dark and light overview screenshots matched the original baselines exactly. Full desktop and Windows checks pending.
+
+## Sidebar migration
+
+Angular renders the 18 destinations and active state on the native aside. The JS shell still owns routing and collapse state. Linux Electron smoke verified button count, Enter and Space collapse and expand, Favorites and Overview navigation, Ctrl+K focus and zero pixel differences for both dashboard themes. Full desktop suite and Windows validation pending.
