@@ -732,45 +732,15 @@ function navigate(target) {
   );
   bar.className = "wallet-status";
   bar.setAttribute("role", "status");
-  const profile = select(profiles, profiles[data.level]);
-  profile.setAttribute("aria-label", "Privacy");
+  const options = [...profiles];
   if (data.temporary)
-    profile.options[0].textContent +=
+    options[0] +=
       " · " +
       (data.temporary.until
         ? "until " + new Date(data.temporary.until).toLocaleTimeString()
         : "until lock");
-
-  profile.onchange = async () => {
-    const level = profile.selectedIndex;
-    profile.selectedIndex = data.level;
-    try {
-      data = await authorized(
-        "profile",
-        { level },
-        level < data.savedLevel ? 0 : 5,
-      );
-      navigate(page);
-    } catch {
-      notify("Profile unchanged");
-    }
-  };
   content = el("div");
-  const search = input("Search titles, tags and field names…");
-  search.oninput = () => {
-    query = search.value;
-    records("All secrets");
-  };
   nav.hidden = collapsed;
-  const toggle = button("☰", () => {
-    collapsed = !collapsed;
-    nav.hidden = collapsed;
-    toggle.setAttribute("aria-expanded", String(!collapsed));
-  });
-  toggle.setAttribute("aria-controls", nav.id);
-  toggle.setAttribute("aria-label", "Toggle navigation");
-  toggle.setAttribute("aria-expanded", String(!collapsed));
-  iconOnly(toggle, "panel-left", "Toggle navigation");
   const walletMark = el(
     "span",
     data.badge ? glyph(data.badge.name) : data.icon || "◇",
@@ -779,33 +749,50 @@ function navigate(target) {
     walletMark.dataset.tint = String(data.badge.color);
     walletMark.title = data.badge.name;
   }
-  const heading = row(
-    toggle,
-    walletMark,
-    Object.assign(
-      button(data.name, () => navigate("Wallets")),
-      { title: "Manage or switch wallets", className: "active-wallet" },
-    ),
-    profile,
-    themes(),
-    button("Lock", () => call("lock")),
-  );
-  const article = el(
-    "article",
-    heading,
-    row(
-      glyph("search"),
-      search,
-      button("New secret", () => navigate("New secret"), true),
-    ),
-    content,
-    bar,
-  );
-  const skip = button("Skip to search", () => search.focus());
+  const toolbar = el("veyra-toolbar");
+  toolbar.focusOnMount = target === "Search";
+  toolbar.slots = [
+    [glyph("panel-left")],
+    [walletMark],
+    [themes()],
+    [glyph("search")],
+  ];
+  toolbar.model = {
+    wallet: data.name,
+    profiles: options,
+    level: data.level,
+    expanded: !collapsed,
+    toggle: () => {
+      collapsed = !collapsed;
+      nav.hidden = collapsed;
+      return !collapsed;
+    },
+    search: (value) => {
+      query = value;
+      records("All secrets");
+    },
+    privacy: async (level) => {
+      try {
+        data = await authorized(
+          "profile",
+          { level },
+          level < data.savedLevel ? 0 : 5,
+        );
+        navigate(page);
+      } catch {
+        notify("Profile unchanged");
+      }
+    },
+    wallets: () => navigate("Wallets"),
+    create: () => navigate("New secret"),
+    lock: () => call("lock"),
+    failure: () => notify("Unable to lock wallet."),
+  };
+  const article = el("article", toolbar, content, bar);
+  const skip = button("Skip to search", () => toolbar.focusSearch());
   skip.className = "skip";
   main.replaceChildren(skip, nav, article);
   window.scrollTo(0, 0);
-  if (target === "Search") search.focus();
   if (page === "New secret") editor();
   else if (page === "Settings") settings();
   else if (page === "Generators") generator();

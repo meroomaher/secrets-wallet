@@ -106,3 +106,7 @@ Angular now renders overview counts, shortcuts, backup status, expiration alerts
 ## Sidebar migration
 
 Angular renders the 18 destinations and active state on the native aside. The JS shell still owns routing and collapse state. Linux Electron smoke verified button count, Enter and Space collapse and expand, Favorites and Overview navigation, Ctrl+K focus and zero pixel differences for both dashboard themes. Full desktop suite and Windows validation pending.
+
+## Toolbar migration
+
+Angular renders the active wallet button, navigation toggle, privacy selector, lock, search and new secret controls. The JS adapter retains authorization and record filtering. Linux Electron smoke verified wallet management, Ctrl+K and filtering, collapse, canceled downgrade, High Privacy and lock. Both overview themes matched baseline pixels. Full desktop and Windows runs pending.

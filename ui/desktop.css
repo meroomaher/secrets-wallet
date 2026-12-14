@@ -104,7 +104,7 @@ section label:has(input[type="checkbox"]) {
 }
 hr,
 aside small::before,
-article > .row:first-child::after {
+veyra-toolbar > .row:first-child::after {
   display: block;
   content: "";
   width: 100%;
@@ -118,7 +118,7 @@ article > .row:first-child::after {
 aside small::before {
   margin: 0 0 9px;
 }
-article > .row:first-child::after {
+veyra-toolbar > .row:first-child::after {
   margin: 3px 0;
 }
 h1,
@@ -168,17 +168,17 @@ article {
   padding: 14px 22px;
   min-width: 0;
 }
-article > .row:first-child {
+veyra-toolbar > .row:first-child {
   padding: 0;
   margin: 0 0 7px;
   border: none;
   gap: 6px;
 }
-article > .row:first-child .active-wallet {
+veyra-toolbar > .row:first-child .active-wallet {
   margin-right: auto;
   max-width: 18ch;
 }
-article > .row:first-child select {
+veyra-toolbar > .row:first-child select {
   max-width: 200px;
 }
 button,

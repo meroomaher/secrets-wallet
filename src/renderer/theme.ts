@@ -1,3 +1,4 @@
+import { registerToolbar } from "./toolbar";
 import { registerSidebar } from "./sidebar";
 import { registerOverview } from "./overview";
 import {
@@ -99,3 +100,4 @@ customElements.define(
 );
 registerOverview(application);
 registerSidebar(application);
+registerToolbar(application);

@@ -57,3 +57,4 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |5,36|P1|Partial Angular theme migration|src/renderer/theme.ts|tests/desktop.js|Compare setup and overview at Windows DPI settings. Remaining screens use JS.|
 |29|P1|Angular overview, partial migration|src/renderer/overview.ts and ui/app.js|tests/desktop.js|Check empty state, expiration and Windows scaling|
 |8|P1|Angular sidebar, JS routing|src/renderer/sidebar.ts and ui/app.js|tests/desktop.js|Verify all destinations and Windows scaling|
+|8,13,16|P1|Angular toolbar and search input, JS policy and filtering|src/renderer/toolbar.ts and ui/app.js|tests/desktop.js|Check Windows scaling, temporary profiles and quick access|
