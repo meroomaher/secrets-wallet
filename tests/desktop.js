@@ -49,7 +49,15 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("folder");
     await click("Continue");
     await fill("Master password", pass);
+    await click("Continue");
+    await w.getByText(/Use matching passwords/).waitFor();
     await fill("Confirm password", pass);
+    await click("Back");
+    assert.equal(
+      await w.getByPlaceholder("Wallet name").inputValue(),
+      "Northern Lab",
+    );
+    await click("Continue");
     await click("Continue");
     await w.getByLabel("Open Backups after setup").check();
     await click("Continue");

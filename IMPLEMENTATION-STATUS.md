@@ -110,3 +110,7 @@ Angular renders the 18 destinations and active state on the native aside. The JS
 ## Toolbar migration
 
 Angular renders the active wallet button, navigation toggle, privacy selector, lock, search and new secret controls. The JS adapter retains authorization and record filtering. Linux Electron smoke verified wallet management, Ctrl+K and filtering, collapse, canceled downgrade, High Privacy and lock. Both overview themes matched baseline pixels. Full desktop and Windows runs pending.
+
+## Setup and unlock migration
+
+Angular renders the four-step wizard, unlock, restore and unavailable-storage layouts. Native controls stay with the existing authentication and storage adapter. The component clears password inputs on teardown. Linux Electron smoke verified matching-password validation, Back, creation, lock, switching to restore and back, wrong password rejection and Enter to unlock. The initial wizard matched the fictional baseline pixel for pixel. Backup restoration, Windows account unlock and unavailable storage were not exercised in this run.

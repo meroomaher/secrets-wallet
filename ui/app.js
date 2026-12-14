@@ -361,7 +361,7 @@ function themes() {
 function welcome(mode = info.wallets.length ? "unlock" : "create") {
   const create = mode === "create",
     unlock = mode === "unlock",
-    section = el("section"),
+    section = document.createElement("section", { is: "veyra-setup" }),
     p = input("Master password", "", "password"),
     repeat = input("Confirm password", "", "password"),
     name = input("Wallet name"),
@@ -428,21 +428,6 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
     },
     true,
   );
-  section.append(
-    row(
-      Object.assign(el("img"), { src: "icon.png", width: 58, alt: "" }),
-      el("h1", "Veyra"),
-    ),
-    el("p", "Your infrastructure. Your secrets. Your control."),
-    el(
-      "small",
-      create
-        ? "NEW ENCRYPTED WALLET"
-        : unlock
-          ? "UNLOCK WALLET"
-          : "RESTORE AS A NEW WALLET",
-    ),
-  );
   const chooseLocation = async (external) => {
     const result = await call("location", { external });
     if (result) {
@@ -466,145 +451,12 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
     ),
   );
   locationPanel.className = "location";
-  if (info.unavailable) {
-    section.append(
-      el(
-        "strong",
-        "Storage unavailable. Reconnect the drive or choose another folder.",
-      ),
-      button("Retry storage", initialize, true),
-      locationPanel,
-    );
-    section.setAttribute("role", "alert");
-    main.replaceChildren(section);
-    return;
-  }
-  if (!create) section.append(locationPanel);
-  if (create) {
-    const heading = el("h2"),
-      body = el("div"),
-      steps = el("small"),
-      controls = row();
-    const stages = [
-      [
-        "Your workspace",
-        () => [
-          el(
-            "p",
-            "Create a local encrypted wallet on this device. Open an existing encrypted copy with Import backup.",
-          ),
-          locationPanel,
-          el("small", "WALLET NAME"),
-          row(icon.control, name),
-          label("Include fictional data", demo),
-        ],
-      ],
-      [
-        "Protect your wallet",
-        () => [
-          label("Authentication", method),
-          p,
-          repeat,
-          strength,
-          generate,
-          el(
-            "p",
-            "Use a unique passphrase of at least 12 characters. Store key files separately. RSA requires a dedicated unencrypted PKCS#8 private key. Combined mode requires both factors.",
-          ),
-        ],
-      ],
-      [
-        "Recovery and privacy",
-        () => [
-          el(
-            "p",
-            "Lost authentication factors cannot be recovered. Automatic versions protect against mistakes. Keep a separate encrypted backup off this device.",
-          ),
-          label("Previous versions to keep", retention),
-          label("Open Backups after setup", planBackup),
-          label("Privacy profile", profile),
-          el(
-            "p",
-            "Trusted Workspace shows all values and disables idle locking and clipboard expiry.",
-          ),
-        ],
-      ],
-      [
-        "Desktop preferences",
-        () => [
-          row(el("span", "Theme"), themes()),
-          label("When closing", close),
-          ...(info.windows
-            ? [label("Launch locked in the tray at Windows sign-in", start)]
-            : []),
-          el("p", "Wallet storage · " + info.location),
-        ],
-      ],
-    ];
-    let index = 0;
-    function draw() {
-      const [title, fields] = stages[index];
-      steps.textContent = "STEP " + (index + 1) + " OF " + stages.length;
-      heading.textContent = title;
-      body.replaceChildren(...fields());
-      const next = button(
-        "Continue",
-        () => {
-          if (index === 0 && (!name.value.trim() || name.value.length > 256))
-            return notify("Enter a name of 1 to 256 characters.");
-          if (
-            index === 1 &&
-            ![1, 3].includes(method.selectedIndex) &&
-            (p.value.length < 12 ||
-              p.value.length > 1024 ||
-              p.value !== repeat.value)
-          )
-            return notify("Use matching passwords of 12 to 1,024 characters.");
-          index++;
-          draw();
-        },
-        true,
-      );
-      const primary = index === stages.length - 1 ? submit : next;
-      controls.replaceChildren();
-      if (index)
-        controls.append(
-          button("Back", () => {
-            index--;
-            draw();
-          }),
-        );
-      controls.append(primary);
-      section.onkeydown = (e) => {
-        if (e.key === "Enter" && e.target.tagName === "INPUT") {
-          e.preventDefault();
-          primary.click();
-        }
-      };
-      if (index === 0) name.focus();
-      else body.querySelector("input,select")?.focus();
-    }
-    section.append(
-      steps,
-      heading,
-      body,
-      controls,
-      el("hr"),
-      row(
-        button("Import backup", () => welcome("restore")),
-        ...(info.wallets.length
-          ? [button("Unlock existing", () => welcome("unlock"))]
-          : []),
-      ),
-    );
-    main.replaceChildren(section);
-    draw();
-    return;
-  }
+  const unlockFields = [],
+    verify = [];
   if (unlock) {
     const panel = el("div");
     wallets.onchange = () => panel.replaceChildren();
-    section.append(
+    unlockFields.push(
       wallets,
       button("Previous versions", async () => {
         const id = wallets.value,
@@ -634,7 +486,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
     );
   }
   if (unlock && info.windows && !info.external)
-    section.append(
+    unlockFields.push(
       button("Unlock with enrolled Windows account", async () => {
         const result = await call("accountUnlock", { id: wallets.value });
         activeMethod = result.method;
@@ -643,13 +495,9 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
         navigate("Overview");
       }),
     );
-  section.append(method, p);
+  unlockFields.push(method, p);
   if (mode === "restore") {
-    section.append(
-      el(
-        "p",
-        "Verify a file without restoring it, or choose an encrypted wallet to restore as a new copy. Use its original authentication factors.",
-      ),
+    verify.push(
       button("Verify backup only", async () => {
         try {
           const ok = await call("verifyBackup", {
@@ -670,23 +518,59 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
       }),
     );
   }
-  section.append(submit);
-  const actions = row(themes());
-  for (const [op, t] of Object.entries({
-    unlock: "Unlock existing",
-    create: "New wallet",
-    restore: "Import backup",
-  }))
-    if (op !== mode && (op !== "unlock" || info.wallets.length))
-      actions.append(button(t, () => welcome(op)));
-  section.append(
-    el("hr"),
-    actions,
-    el("small", "AURORAS TECHNOLOGIES  /  " + info.version),
-  );
-  section.onkeydown = (e) => {
-    if (unlock && e.key === "Enter" && e.target.tagName === "INPUT")
-      submit.click();
+  section.model = {
+    mode,
+    unavailable: info.unavailable,
+    wallets: !!info.wallets.length,
+    location: info.location,
+    version: info.version,
+    fields: {
+      storage: [locationPanel],
+      identity: [
+        row(icon.control, name),
+        label("Include fictional data", demo),
+      ],
+      factors: create
+        ? [label("Authentication", method), p, repeat, strength, generate]
+        : [],
+      recovery: [
+        label("Previous versions to keep", retention),
+        label("Open Backups after setup", planBackup),
+        label("Privacy profile", profile),
+      ],
+      desktop: [
+        label("When closing", close),
+        ...(info.windows
+          ? [label("Launch locked in the tray at Windows sign-in", start)]
+          : []),
+      ],
+      unlock: unlockFields,
+      verify,
+    },
+    themes,
+    submit,
+    switchMode: welcome,
+    retry: initialize,
+    clear: () => {
+      p.value = repeat.value = "";
+    },
+    validate: (step) => {
+      if (step === 0 && (!name.value.trim() || name.value.length > 256)) {
+        notify("Enter a name of 1 to 256 characters.");
+        return false;
+      }
+      if (
+        step === 1 &&
+        ![1, 3].includes(method.selectedIndex) &&
+        (p.value.length < 12 ||
+          p.value.length > 1024 ||
+          p.value !== repeat.value)
+      ) {
+        notify("Use matching passwords of 12 to 1,024 characters.");
+        return false;
+      }
+      return true;
+    },
   };
   main.replaceChildren(section);
 }
