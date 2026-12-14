@@ -4,8 +4,8 @@ import linker from "@angular/compiler-cli/linker/babel";
 
 // Link Angular libraries ahead of time so the sandbox never needs JIT or unsafe-eval.
 await build({
-  entryPoints: ["dist/renderer/theme.js"],
-  outfile: "ui/generated/theme.js",
+  entryPoints: ["dist/renderer/main.js"],
+  outfile: "ui/generated/main.js",
   bundle: true,
   minify: true,
   define: { ngDevMode: "false", ngJitMode: "false" },

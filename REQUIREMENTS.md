@@ -64,3 +64,6 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |9,27,28|P9|Angular wallet, backup and transfer layouts|src/renderer/wallets.ts and ui/app.js|tests/desktop.js|Windows switching and full restore|
 |18–21|P5|Angular Studio layout with native editor controls|src/renderer/studio.ts and ui/app.js|tests/desktop.js|Compare, history, links and scaling|
 |22,26|P6–P7|Angular generation and key forms|src/renderer/generators.ts and ui/app.js|tests/desktop.js|Key import and Windows verification|
+|24,25|P8|Angular snapshot editors, no live apply|src/renderer/configuration.ts, ui/config.js|tests/desktop.js and parser fixtures|Review large files, Windows line endings and unsupported directives|
+|16,30,36|P4|Angular security and preferences, shared tray and toolbar profile changes|src/renderer/security.ts, src/renderer/preferences.ts, ui/app.js|tests/desktop.js|Verify Windows account controls and OS startup|
+|8,34|P10|Angular activity, Quick Access, help and renderer registration|src/renderer/activity.ts, src/renderer/preferences.ts, src/renderer/main.ts|tests/desktop.js|Verify real global hotkeys, focus return and high DPI|

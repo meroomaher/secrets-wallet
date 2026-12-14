@@ -15,7 +15,7 @@
     "desktop": "node tests/desktop.js",
     "build:local": "node scripts/build-local.js",
     "lint": "prettier --check *.js ui src tests scripts package.json && node --check main.js && node --check ui/app.js && node --check preload.js",
-    "build:ui": "ngc -p tsconfig.json && node scripts/render.mjs && tailwindcss -i src/renderer/theme.css -o ui/generated/theme.css --minify",
+    "build:ui": "ngc -p tsconfig.json && node scripts/render.mjs && tailwindcss -i src/renderer/main.css -o ui/generated/main.css --minify",
     "prestart": "npm run build:ui",
     "predesktop": "npm run build:ui",
     "prepack:win": "npm run build:ui"

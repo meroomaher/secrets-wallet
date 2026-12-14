@@ -29,15 +29,8 @@ Validate mixed-DPI resizing, keyboard and assistive technology behavior on Windo
 ## Local build checkpoint
 Use local checks instead of Actions for new increments. Validate the Windows ZIP launcher on a Windows x64 machine. No hosted runs are needed for ordinary development.
 
-## Remaining renderer migration
+## Renderer migration checkpoint
 
-Migrated layouts now include record detail and editing, wallet management, backups, transfers, Environment Studio, generators and SSH key management. Native inputs and existing JavaScript adapters still handle sensitive operations and variable rows.
+All eight layout groups have Angular components. The last batch covers the configuration editors, security and preferences, session activity and Quick Access, help and the shared renderer entry point. Native controls and JavaScript adapters remain for selected workflows. The Electron main process and storage modules remain JavaScript.
 
-Four renderer groups remain.
-
-1. SSH configuration and hosts management.
-2. Security Center and settings.
-3. Recently Used and Quick Access.
-4. Help, shell cleanup and integration checks for remaining JavaScript adapters.
-
-These are renderer milestones. Original P0–P12 acceptance, security review and Windows validation are tracked separately.
+Release gates still include Windows desktop and installer tests, accessibility and visual review, security audit and outstanding functional gaps in REQUIREMENTS.md. The configuration tools edit snapshots only. Native deployment and privileged hosts updates remain separate work.

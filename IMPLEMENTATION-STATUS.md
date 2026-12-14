@@ -128,3 +128,9 @@ Angular renders the layouts, templates, action buttons and metadata form structu
 Six Angular layouts share a typed page lifecycle. Native authentication controls, dotenv editing, comparison, and privileged operations remain in their existing adapters. Generator save uses the algorithm selected at generation time and clears displayed results on teardown.
 
 Linux Electron checks covered icon save, generating hex and changing the selector before saving to the editor, raw and visual dotenv editing, sanitized preview, environment save, Ed25519 generation, encrypted backup and export, restore entry and backup verification. An initial backup test incorrectly targeted protected application storage. Repeating with an independent temporary directory passed. Unit suite 35/35. Full desktop, visual parity, actual restore, SSH import and Windows verification remain pending for this batch.
+
+## Final renderer layout batch
+
+The configuration snapshot editors, Security, Settings, Recently Used, Quick Access and Help now use Angular components. src/renderer/main.ts registers the screens. The JavaScript adapter retains native security controls, IPC and navigation. The shared privacy handler fixes the obsolete tray change listener. Configuration editing now displays both keys and values and does not reference Environment Studio controls.
+
+Build, lint, type checks, source scan and 35 unit tests passed on Linux. Actual tray clicks, native Windows verification, packaging and security review remain separate release gates.
