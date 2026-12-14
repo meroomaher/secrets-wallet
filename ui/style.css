@@ -176,6 +176,7 @@ pre {
     }
   }
 }
+veyra-overview > .row:has(> .box),
 article > div > .row:has(> .box) {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(115px, 1fr));

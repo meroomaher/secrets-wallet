@@ -1,6 +1,6 @@
 {
   "name": "auroras-vault",
-  "productName": "Auroras Vault",
+  "productName": "Veyra",
   "author": "Auroras Technologies",
   "description": "Offline encrypted infrastructure wallet",
   "version": "0.1.0",
@@ -11,10 +11,14 @@
     "start": "electron .",
     "pack:win": "electron-builder --win nsis portable --x64",
     "format": "prettier --write *.js ui tests scripts package.json",
-    "check": "tsc --allowJs --checkJs --noEmit --skipLibCheck --target es2024 --module commonjs records.js links.js crypto.js ssh.js derive.js storage.js factors.js wallets.js",
+    "check": "tsc --allowJs --checkJs --noEmit --skipLibCheck --target es2024 --module commonjs records.js links.js crypto.js ssh.js derive.js storage.js factors.js wallets.js && ngc -p tsconfig.json --noEmit",
     "desktop": "node tests/desktop.js",
     "build:local": "node scripts/build-local.js",
-    "lint": "prettier --check *.js ui tests scripts package.json && node --check main.js && node --check ui/app.js && node --check preload.js"
+    "lint": "prettier --check *.js ui src tests scripts package.json && node --check main.js && node --check ui/app.js && node --check preload.js",
+    "build:ui": "ngc -p tsconfig.json && node scripts/render.mjs && tailwindcss -i src/renderer/theme.css -o ui/generated/theme.css --minify",
+    "prestart": "npm run build:ui",
+    "predesktop": "npm run build:ui",
+    "prepack:win": "npm run build:ui"
   },
   "build": {
     "appId": "ae.auroras.vault",
@@ -28,19 +32,29 @@
     },
     "nsis": {
       "oneClick": false,
-      "artifactName": "AurorasVault-Setup-x64.exe"
+      "artifactName": "Veyra-Setup-x64.exe"
     },
     "portable": {
-      "artifactName": "AurorasVault-Portable-x64.exe"
+      "artifactName": "Veyra-Portable-x64.exe"
     }
   },
   "devDependencies": {
+    "@angular/common": "^21.2.27",
+    "@angular/compiler": "^21.2.27",
+    "@angular/compiler-cli": "^21.2.27",
+    "@angular/core": "^21.2.27",
+    "@angular/platform-browser": "^21.2.27",
+    "@tailwindcss/cli": "^4.3.5",
     "@types/node": "^24.19.5",
     "electron": "^45.7.0",
     "electron-builder": "^26.18.0",
+    "esbuild": "^0.27.7",
     "playwright": "^1.66.0",
     "prettier": "^3.10.2",
-    "typescript": "^5.9.3"
+    "rxjs": "^7.8.2",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^5.9.3",
+    "@babel/core": "7.29.7"
   },
   "dependencies": {
     "hash-wasm": "4.13.0",

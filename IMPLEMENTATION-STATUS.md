@@ -1,4 +1,4 @@
-# Auroras Vault 0.1.0 • interim delivery
+# Veyra 0.1.0 • interim delivery
 **Development build for fictional fixtures only. Final acceptance is open.** Auroras Technologies · auroras.ae
 
 ## Delivery state
@@ -7,8 +7,8 @@ The original 22 commits were pushed to feature/offline-vault. The startup access
 ## Implemented and exercised
 Linux Electron with a sandbox-configured renderer, typed checks on selected JavaScript modules, a bounded authenticated snapshot store and a worker for password derivation. The packaged Playwright run exercised setup, password and combined-factor create and unlock, records, masking and reveal, clipboard readback, search, environment creation, Ed25519 generation, theme selection, preferences, Trusted Workspace, Quick Access routing and keyboard selection, encrypted backup and restore as a separate wallet, and locked IPC denial. Navigation for Quick Access was injected, and file dialogs were replaced with temporary test paths. Playwright launches Electron with test flags including no-sandbox in this environment. This does not verify OS sandbox enforcement.
 
-![Dark dashboard with fictional records](dashboard.png)
-![Light dashboard with fictional records](light.png)
+![Dark dashboard with fictional records](docs/screenshots/dashboard.png)
+![Light dashboard with fictional records](docs/screenshots/light.png)
 
 ## Implemented with limited verification
 Native policy transitions, authentication changes, key-file-only operation, rotation, text and binary fields, linked dotenv generation, environment diff, configuration snapshots, per-change backups, SSH import, RSA, generators, export prompts, tray, close and startup handling. Core tests cover selected functions separately. Manual Windows installer, portable and operating-system integration checks remain open.
@@ -52,12 +52,12 @@ The original push reached GitHub. Run 49109155330 failed Windows formatting and 
 ## Environment Studio
 All 27 local core tests and the expanded Linux Electron workflow passed. The workflow edits a profile, checks required names, previews a sanitized example, restores earlier content, adds a variable and saves the result. The initial CI repair passed Ubuntu and both Windows test steps in run 49109436006. See Actions for the current packaging status.
 
-![Environment Studio with fictional values](studio.png)
+![Environment Studio with fictional values](docs/screenshots/studio.png)
 
 ## Portable storage increment on feature/portable-wallets
 Based on feature/environment-history. P1 and P3 remain partial. The Linux packaged desktop test created and reopened an external wallet, checked account enrollment denial, simulated folder removal by renaming the directory and returned to application data. The picker was stubbed. Physical USB removal and native Windows picker behavior remain unverified. A first run failed the concurrent writer test because the new sidecar guard also rejected SQLite's own temporary journal. Switching the empty lock transaction to memory journaling restored the lock test.
 
-![Portable folder setup with a temporary fixture](portable.png)
+![Portable folder setup with a temporary fixture](docs/screenshots/portable.png)
 
 Local validation passed 30 core tests, formatting and syntax checks, selected-module type checking, the tracked-file secret scan and the packaged Linux desktop flow.
 
@@ -66,12 +66,12 @@ Resume this branch after feature/portable-wallets. P1 and P9 remain partial. The
 
 The overview and status bar display local inventory only. Manual Windows picker, real removable media, high DPI and assistive technology tests are pending. No independent recovery credential or external schedule was introduced.
 
-![Recovery workspace with fictional data](recovery.png)
+![Recovery workspace with fictional data](docs/screenshots/recovery.png)
 
 ## Wallet management on feature/wallet-management
 Base ab5d1b5 includes portable storage and recovery. P1 and P3 remain partial. The local 33-test suite, selected JavaScript type checks including wallets.js, lint and packaged Linux Electron tests passed. The desktop fixture exercised incorrect password rejection, duplication, lock and switch, locked create and import routes, and Maximum Privacy denial. The screenshot uses a temporary directory and synthetic wallet.
 
-![Wallet management with fictional data](wallets.png)
+![Wallet management with fictional data](docs/screenshots/wallets.png)
 
 Manual Windows device and authentication checks are pending. This increment does not move records between wallets or delete wallets. A full duplicate shares portable factors until the user changes them. Resume with ROADMAP.md and the numbered matrix.
 
@@ -81,13 +81,28 @@ The merged base e67891c matched the wallet management checkout. The 33 core test
 P1 remains partial. Recent activity is deliberately scoped to a single unlock. The transfer page reuses full-wallet operations. JSON import, selective merging, release licensing, native accessibility review and P2 device protection remain open. Continue from ROADMAP.md and REQUIREMENTS.md.
 
 ## Startup and keyboard access
-Commit 31ba017 passed Linux and Windows push CI in run 49116627515. The subsequent startup increment passed 33 core tests, lint, selected module type checks and the packaged Linux desktop test. The fixture retried while the directory was absent, restored the same directory, retried again and returned to the locked wallet picker. Physical drive removal, Windows Narrator and high-DPI testing remain manual. See light.png for the refreshed light theme fixture.
+Commit 31ba017 passed Linux and Windows push CI in run 49116627515. The subsequent startup increment passed 33 core tests, lint, selected module type checks and the packaged Linux desktop test. The fixture retried while the directory was absent, restored the same directory, retried again and returned to the locked wallet picker. Physical drive removal, Windows Narrator and high-DPI testing remain manual. See docs/screenshots/light.png for the refreshed light theme fixture.
 
 ## Desktop redesign on feature/desktop-redesign
 Based on 8f70e75. Local validation passed 34 core tests, formatting and syntax checks, selected type checks and packaged Linux Electron. The desktop flow checked form fitting, searchable icons, existing wallet updates, theme controls, row height, contextual rename, link, duplicate and removal. Physical DPI changes, touch behavior, screen readers and visual review on Windows remain pending. See ICONS.md for the bundled set and USER-GUIDE.md for controls.
 
-![Fitted setup](wizard.png)
-![Wallet color and icon selection](picker.png)
+![Fitted setup](docs/screenshots/wizard.png)
+![Wallet color and icon selection](docs/screenshots/picker.png)
 
 ## Local build on feature/local-build
 The desktop redesign is included. npm run build:local passed on Linux using the existing locked dependencies and Electron installation, with lint, selected type checks, 35 core tests, local source scan, isolated desktop test and Linux directory packaging. The Windows batch file, Windows packaging and installed executables require native validation. The branch uses manual-only Actions. Other refs may still trigger hosted workflows.
+
+## Veyra brand update
+One Linux Electron startup smoke test checked the title, loaded logo and isolated profile. Earlier screenshots except docs/screenshots/wizard.png show the previous branding. Native Windows upgrade and packaging are unverified.
+
+## Veyra renderer migration — partial
+
+Theme switcher migrated to strict TypeScript, Angular and Tailwind utilities. Linux Electron smoke check with fictional data exercised dark, light and system selection. ImageMagick AE reported zero changed pixels for setup and both overview baselines. Other screens remain JavaScript. Windows packaging and the full desktop suite still need verification for this change.
+
+## Overview migration
+
+Angular now renders overview counts, shortcuts, backup status, expiration alerts and recent lists. The JS adapter passes display metadata and resolves record IDs against live records. Linux Electron smoke checked six shortcuts, All secrets navigation and return. Dark and light overview screenshots matched the original baselines exactly. Full desktop and Windows checks pending.
+
+## Sidebar migration
+
+Angular renders the 18 destinations and active state on the native aside. The JS shell still owns routing and collapse state. Linux Electron smoke verified button count, Enter and Space collapse and expand, Favorites and Overview navigation, Ctrl+K focus and zero pixel differences for both dashboard themes. Full desktop suite and Windows validation pending.

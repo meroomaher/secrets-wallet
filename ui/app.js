@@ -126,19 +126,12 @@ async function authorized(op, args = {}, threshold = 3) {
   return call(op, { ...args, password });
 }
 const system = matchMedia("(prefers-color-scheme: light)");
-function mark() {
-  return document.documentElement.classList.contains("light")
-    ? "logo-light.svg"
-    : "logo.svg";
-}
 function theme() {
   document.documentElement.classList.toggle(
     "light",
     info.settings.theme === "light" ||
       (info.settings.theme === "system" && system.matches),
   );
-  for (const img of main.querySelectorAll("img:not(.splash img)"))
-    img.src = mark();
 }
 system.onchange = () => {
   if (info) theme();
@@ -355,27 +348,14 @@ function badgePicker(current) {
 }
 
 function themes() {
-  const panel = group("theme-toggle");
-  panel.setAttribute("role", "group");
-  panel.setAttribute("aria-label", "Theme");
-  for (const [name, key] of [
-    ["system", "monitor"],
-    ["light", "sun"],
-    ["dark", "moon"],
-  ]) {
-    const b = iconOnly(
-      button("", async () => {
-        info = await call("settings", { ...info.settings, theme: name });
-        theme();
-        for (const item of panel.children)
-          item.setAttribute("aria-pressed", String(item === b));
-      }),
-      key,
-      name + " theme",
-    );
-    b.setAttribute("aria-pressed", String(info.settings.theme === name));
-    panel.append(b);
-  }
+  const panel = document.createElement("veyra-theme");
+  panel.initial = info.settings.theme;
+  panel.save = async (name) => {
+    info = await call("settings", { ...info.settings, theme: name });
+    theme();
+    panel.initial = name;
+  };
+  panel.onFailure = () => notify("Unable to save theme.");
   return panel;
 }
 function welcome(mode = info.wallets.length ? "unlock" : "create") {
@@ -450,8 +430,8 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
   );
   section.append(
     row(
-      Object.assign(el("img"), { src: mark(), width: 58, alt: "" }),
-      el("h1", "Auroras Vault"),
+      Object.assign(el("img"), { src: "icon.png", width: 58, alt: "" }),
+      el("h1", "Veyra"),
     ),
     el("p", "Your infrastructure. Your secrets. Your control."),
     el(
@@ -734,50 +714,11 @@ function navigate(target) {
   clearTimeout(hideTimer);
   page = target === "Open" || target === "Search" ? "All secrets" : target;
   query = "";
-  const nav = el(
-    "aside",
-    row(
-      Object.assign(el("img"), { src: mark(), width: 38, alt: "" }),
-      el("b", "Auroras Vault"),
-    ),
-    el("small", "WORKSPACE"),
-  );
-  nav.setAttribute("role", "navigation");
-  nav.setAttribute("aria-label", "Workspace");
+  const nav = document.createElement("aside", { is: "veyra-sidebar" });
   nav.id = "workspace-nav";
-  for (const item of [
-    "Overview",
-    "All secrets",
-    "Favorites",
-    "Collections",
-    "Servers",
-    "Recently Used",
-    "Trash",
-    "TOOLS",
-    "Environment Studio",
-    "SSH keys",
-    "SSH configuration",
-    "Hosts files",
-    "Generators",
-    "MANAGEMENT",
-    "Wallets",
-    "Import and Export",
-    "Backups",
-    "Security",
-    "Settings",
-    "Help and About",
-  ]) {
-    if (item === item.toUpperCase()) {
-      nav.append(el("small", item));
-      continue;
-    }
-    const b = button(item, () => navigate(item));
-    if (item === page) {
-      b.className = "active";
-      b.setAttribute("aria-current", "page");
-    }
-    nav.append(b);
-  }
+  nav.current = page;
+  nav.select = navigate;
+  nav.failed = () => notify("Unable to open this page.");
   const bar = el(
     "div",
     el(
@@ -1061,7 +1002,7 @@ function recentPage() {
 function help() {
   content.replaceChildren(
     el("small", "MANAGEMENT  /  HELP"),
-    el("h1", "Auroras Vault · " + info.version),
+    el("h1", "Veyra · " + info.version),
     el("p", "Auroras Technologies · auroras.ae"),
     box(
       el("h2", "Getting started"),
@@ -1090,7 +1031,7 @@ function help() {
     el("h3", "Global shortcuts"),
   );
   for (const [key, action] of Object.entries({
-    V: "Open Vault",
+    V: "Open Veyra",
     K: "Quick Access",
     N: "New secret",
     P: "Generators",
@@ -1119,93 +1060,52 @@ function help() {
   );
 }
 function overview() {
-  const live = data.records.filter((x) => !x.trash);
-  const projects = new Set(
-    live
-      .filter((x) => x.category === "Environment" && x.collection)
-      .map((x) => x.collection),
-  ).size;
-  content.replaceChildren(
-    el("small", "WORKSPACE   /   OVERVIEW"),
-    el("h1", "Wallet overview"),
-    el(
-      "p",
-      "Encrypted locally  ·  " +
-        info.wallets.length +
-        (info.wallets.length === 1 ? " wallet" : " wallets") +
-        " in this folder · " +
-        projects +
-        (projects === 1
-          ? " named environment project"
-          : " named environment projects"),
-    ),
-  );
-  const cards = row();
-  for (const [name, test] of [
-    ["All secrets", () => true],
-    ["Servers", (x) => /server/i.test(x.category)],
-    ["Favorites", (x) => x.favorite],
-    ["SSH keys", (x) => x.category === "SSH key"],
-    ["Environment Studio", (x) => x.category === "Environment"],
-  ]) {
-    cards.append(
-      box(
-        el("h1", String(live.filter(test).length)),
-        button(name, () => navigate(name)),
-      ),
-    );
-  }
-  const shortcuts = row(
-    button("New server", () => editor(undefined, undefined, "Linux server")),
-    button("Generate password", () => navigate("Generators")),
-    button("Generate SSH key", () => ssh()),
-    button("Create environment", () => environment("")),
-    button("Import .env", importEnv),
-    button("Import wallet", () => call("lock", { target: "restore" })),
-  );
-  shortcuts.classList.add("shortcuts");
-  content.append(cards, shortcuts);
-  content.append(
-    row(
-      el("strong", versionStatus()),
-      button("Manage backups", () => navigate("Backups")),
-      button("Security review", () => navigate("Security")),
-    ),
-  );
-  const soon = live
-    .filter(
-      (x) => x.expires && Date.parse(x.expires) <= Date.now() + 30 * 86400000,
-    )
-    .sort((a, b) => a.expires.localeCompare(b.expires));
-  if (soon.length) {
-    content.append(el("h2", "Expired or due within 30 days"));
-    for (const x of soon.slice(0, 10))
-      content.append(
-        row(
-          el("strong", x.expires),
-          button(x.title, () => detail(x)),
-        ),
-      );
-  }
-  const opened = recentRecords().slice(0, 5);
-  if (opened.length)
-    content.append(
-      el("h2", "Recently used"),
-      row(...opened.map((r) => button(r.title, () => detail(r)))),
-    );
-  content.append(el("h2", "Recently modified"));
-  const recent = live
-    .sort((a, b) => b.updated.localeCompare(a.updated))
-    .slice(0, 6);
-  if (!live.length)
-    content.append(
-      box(
-        el("h3", "Your wallet is empty"),
-        el("p", "Start with a template or create a custom secret."),
-        button("Create first record", () => editor(), true),
-      ),
-    );
-  recent.forEach((x) => content.append(summary(x)));
+  const panel = document.createElement("veyra-overview");
+  const metadata = ({
+    id,
+    title,
+    category,
+    favorite,
+    collection,
+    tags,
+    description,
+    expires,
+    updated,
+  }) => ({
+    id,
+    title,
+    category,
+    favorite,
+    collection,
+    tags,
+    description,
+    expires,
+    updated,
+  });
+  const commands = {
+    "New server": () => editor(undefined, undefined, "Linux server"),
+    "Generate password": () => navigate("Generators"),
+    "Generate SSH key": () => ssh(),
+    "Create environment": () => environment(""),
+    "Import .env": importEnv,
+    "Import wallet": () => call("lock", { target: "restore" }),
+    "Manage backups": () => navigate("Backups"),
+    "Security review": () => navigate("Security"),
+    "Create first record": () => editor(),
+  };
+  panel.model = {
+    records: data.records.filter((r) => !r.trash).map(metadata),
+    opened: recentRecords().slice(0, 5).map(metadata),
+    wallets: info.wallets.length,
+    status: versionStatus(),
+    run: (name) =>
+      Object.hasOwn(commands, name) ? commands[name]() : navigate(name),
+    open: (id) => {
+      const record = data.records.find((r) => r.id === id && !r.trash);
+      if (record) return detail(record);
+    },
+  };
+  content.replaceChildren(panel);
 }
 function summary(r) {
   return box(

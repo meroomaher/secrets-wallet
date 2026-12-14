@@ -1,4 +1,4 @@
-# Auroras Vault
+# Veyra
 
 **Local Windows build** — Install Node.js 24 x64, extract the source ZIP and double-click Build-Windows.cmd. See [build instructions](BUILD-AND-RELEASE.md) before running the tests.
 Auroras Technologies · auroras.ae
@@ -9,4 +9,4 @@ Development build for fictional data only. See IMPLEMENTATION-STATUS.md before u
 
 [Delivery and measurements](IMPLEMENTATION-STATUS.md) · [Coverage](REQUIREMENTS.md) · [Build](BUILD-AND-RELEASE.md) · [Guide](USER-GUIDE.md) · [Threat model](THREAT-MODEL.md)
 
-![Fictional dashboard](dashboard.png)
+![Veyra setup](docs/screenshots/wizard.png)

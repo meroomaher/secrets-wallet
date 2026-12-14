@@ -7,7 +7,7 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |02|P0|Partial, offline desktop|main|E|Disconnected Windows run|
 |03|P0|Partial, modular JS|ARCHITECTURE.md|npm run check|Split main and UI controllers further|
 |04|P0|Partial, documentation and commits|*.md|git bundle verify|Review against feature/offline-vault|
-|05|P1|Partial, light and dark SVG, ICO, grid, Lucide picker and theme toggle|ui/icons, desktop.css, ICONS.md|E|DPI and installer art|
+|05|P1|Partial, Veyra branding, ICO, grid, Lucide picker and theme toggle|ui/icons, desktop.css, ICONS.md|E|DPI and installer art|
 |06|P1|Partial, versioned startup, storage retry and generated splash artwork|main, preload, ui/app, ui/index.html|E startup|Verify slow start and screen reader|
 |07|P1|Partial, compact auto-sized setup with icon picker, storage selection, fictional records, retention and backup routing|ui/app, records, locations|R E locations.test|Verify removable storage on Windows. Advanced recovery missing|
 |08|P1|Partial, sidebar routes, help, transfer, recent activity and wallet switching|ui/app|E|Ctrl+K and route tested. Check high DPI and screen readers|
@@ -54,3 +54,6 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |45|P11|Open, release acceptance|TESTING.md|E subset|All missing capabilities and W|
 |46|P12|Partial delivery report|IMPLEMENTATION-STATUS.md|Archive checks|Windows and external review blocked|
 |47|P0|Implemented, inspected empty remote and initialized locally|Git history|Git status|Reconcile future remote changes|
+|5,36|P1|Partial Angular theme migration|src/renderer/theme.ts|tests/desktop.js|Compare setup and overview at Windows DPI settings. Remaining screens use JS.|
+|29|P1|Angular overview, partial migration|src/renderer/overview.ts and ui/app.js|tests/desktop.js|Check empty state, expiration and Windows scaling|
+|8|P1|Angular sidebar, JS routing|src/renderer/sidebar.ts and ui/app.js|tests/desktop.js|Verify all destinations and Windows scaling|

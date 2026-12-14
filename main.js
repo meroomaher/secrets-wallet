@@ -26,6 +26,11 @@ if (process.env.PORTABLE_EXECUTABLE_DIR && app.isPackaged) {
   const dir = path.join(process.env.PORTABLE_EXECUTABLE_DIR, "AurorasData");
   fs.mkdirSync(dir, { recursive: true });
   app.setPath("userData", dir);
+} else if (!app.commandLine.hasSwitch("user-data-dir")) {
+  // Keep existing profiles accessible after the public product rename.
+  const legacy = path.join(app.getPath("appData"), "Auroras Vault");
+  fs.mkdirSync(legacy, { recursive: true });
+  app.setPath("userData", legacy);
 }
 const managed = app.getPath("userData"),
   prefs = path.join(managed, "preferences.json");
@@ -701,7 +706,7 @@ function menu() {
       )
       .resize({ width: 20, height: 20 }),
   );
-  tray.setToolTip("Auroras Vault · " + state);
+  tray.setToolTip("Veyra · " + state);
   tray.setContextMenu(
     Menu.buildFromTemplate([
       ...routes.map((label) => ({ label, click: () => show(label) })),
@@ -764,10 +769,11 @@ else {
             "splash.png",
             "icons.js",
             "desktop.css",
-            "logo.svg",
-            "logo-light.svg",
+            "icon.png",
             "env.js",
             "config.js",
+            "generated/theme.js",
+            "generated/theme.css",
             "app.js",
             "style.css",
           ].map((x) => new URL(x, url).href),
@@ -819,7 +825,7 @@ else {
       if (mode === "ask") {
         const result = await dialog.showMessageBox(win, {
           checkboxLabel: "Remember my choice",
-          message: "Close Auroras Vault?",
+          message: "Close Veyra?",
           buttons: ["Keep running in tray", "Exit completely", "Cancel"],
           cancelId: 2,
         });

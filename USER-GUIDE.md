@@ -1,4 +1,4 @@
-# Auroras Vault • development guide
+# Veyra • development guide
 Use fictional data only. Start with the commands in BUILD-AND-RELEASE.md. Choose a wallet name and unique passphrase of at least 12 characters, confirm it and choose a privacy profile. The wallet name stays encrypted. Note the wallet identifier on the lock screen. Lock to create or open another wallet. There is no recovery backdoor.
 
 Choose New secret and a template. Set a title, edit the fields and save. Open the record to attach a file, copy, export, reveal, edit or trash. When editing masked fields leave an unchanged field alone. Use Trash to restore or permanently remove. Exports require a new destination. Wallet size is capped at 16 MiB including encryption and base64 overhead. Maximum 20,000 records, 500 fields per record and 2 MiB per attachment. Keep labels within 256 characters and descriptions within 4,096.

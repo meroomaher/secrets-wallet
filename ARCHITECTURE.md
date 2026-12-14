@@ -32,3 +32,9 @@ Electron passes its public application version to the sandboxed preload at launc
 The locked renderer measures its current form and requests a 484 DIP content window. The main process validates the request, clamps its height to the display work area and refuses resizing from an unlocked session or Quick Access. Unlock expands the normal workspace. Artwork decodes locally before first visible initialization. There is no timer holding the splash open.
 
 The shell loads ui/desktop.css after the existing base styles. A static subset of Lucide icon nodes is built into ui/icons.js, with the license alongside it. Wallets can carry an encrypted optional badge name and palette index. Legacy symbol wallets remain readable. Variable and field actions use native popovers and inline 32px rows.
+
+## Incremental renderer migration
+
+The theme selector in src/renderer/theme.ts is a standalone Angular 21 component. Its custom element attaches on connection and destroys its view on removal. The existing renderer owns settings persistence and IPC. Angular templates compile ahead of time and the linker runs during bundling. Tailwind 4 scans only the component, with utilities only and no Preflight. Keep shared colors, typography and layout in ui until each screen passes visual comparison.
+
+Run npm run build:ui after source changes when launching Electron directly. npm start, npm run desktop, npm run build:local and npm run pack:win compile automatically. Generated files in ui/generated are local build outputs. Baseline images live in docs/screenshots.

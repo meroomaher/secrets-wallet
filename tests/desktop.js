@@ -2,6 +2,7 @@ const { _electron } = require("playwright"),
   fs = require("fs"),
   path = require("path"),
   assert = require("assert/strict");
+fs.mkdirSync("docs/screenshots", { recursive: true });
 const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
 (async () => {
   const files = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-files-"));
@@ -40,10 +41,10 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
             16,
         ) < 3,
     );
-    await w.screenshot({ path: "wizard.png" });
+    await w.screenshot({ path: "docs/screenshots/wizard.png" });
     await click("Choose wallet icon");
     await click("Pink");
-    await w.screenshot({ path: "picker.png" });
+    await w.screenshot({ path: "docs/screenshots/picker.png" });
     await fill("Search icons", "folder");
     await click("folder");
     await click("Continue");
@@ -66,6 +67,19 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       await w.locator('[aria-current="page"]').innerText(),
       "Overview",
     );
+    const sidebar = w.locator("#workspace-nav");
+    const collapse = w.getByRole("button", { name: "Toggle navigation" });
+    assert.equal(await sidebar.locator("button").count(), 18);
+    await collapse.press("Enter");
+    await sidebar.waitFor({ state: "hidden" });
+    await collapse.press("Space");
+    await sidebar.waitFor();
+    await sidebar.getByText("Favorites", { exact: true }).press("Enter");
+    await sidebar
+      .locator('[aria-current="page"]')
+      .filter({ hasText: "Favorites" })
+      .waitFor();
+    await sidebar.getByText("Overview", { exact: true }).press("Space");
     await w.keyboard.press("Control+k");
     assert(
       await w
@@ -200,7 +214,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       .filter({ hasText: /./ })
       .waitFor({ state: "hidden", timeout: 8000 });
     await click("Actions for REGION");
-    await w.screenshot({ path: "studio.png" });
+    await w.screenshot({ path: "docs/screenshots/studio.png" });
     await w.keyboard.press("Escape");
 
     await click("Save environment");
@@ -211,10 +225,19 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w.getByText("Lab machine").waitFor();
     await click("Overview");
     await click("dark theme");
+    await w
+      .locator(
+        'veyra-theme button[aria-pressed=true][title="dark theme"]:enabled',
+      )
+      .waitFor();
     await w.waitForFunction(
       () =>
-        document.querySelector('aside img[src="logo.svg"]')?.naturalWidth > 0 &&
+        document.querySelector('aside img[src="icon.png"]')?.naturalWidth > 0 &&
         !document.documentElement.classList.contains("light"),
+    );
+    assert.equal(
+      await w.locator("veyra-overview .shortcuts button").count(),
+      6,
     );
     await w.getByText("Expired or due within 30 days").waitFor();
     await w.getByText("Copied", { exact: true }).waitFor({ state: "hidden" });
@@ -222,7 +245,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       .locator("footer")
       .filter({ hasText: /./ })
       .waitFor({ state: "hidden", timeout: 8000 });
-    await w.screenshot({ path: "dashboard.png" });
+    await w.screenshot({ path: "docs/screenshots/dashboard.png" });
     await w.getByText(/1 named environment project$/).waitFor();
     await click("Import and Export");
     const exported = path.join(files, "export.aurvault");
@@ -290,7 +313,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("Manage backups");
     await w.getByText("Latest local versions").waitFor();
     await w.getByText("Copied", { exact: true }).waitFor({ state: "hidden" });
-    await w.screenshot({ path: "recovery.png" });
+    await w.screenshot({ path: "docs/screenshots/recovery.png" });
     await click("Encrypted backup");
     await fill("Master password", pass);
     await click("Continue");
@@ -310,11 +333,10 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("light theme");
     await w.waitForFunction(
       () =>
-        document.querySelector('aside img[src="logo-light.svg"]')
-          ?.naturalWidth > 0,
+        document.querySelector('aside img[src="icon.png"]')?.naturalWidth > 0,
     );
     await click("Overview");
-    await w.screenshot({ path: "light.png" });
+    await w.screenshot({ path: "docs/screenshots/light.png" });
     await click("Settings");
     await click("Save settings");
     await app.evaluate(({ BrowserWindow }) =>
@@ -501,7 +523,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
             16,
         ) < 3,
     );
-    await w.screenshot({ path: "portable.png" });
+    await w.screenshot({ path: "docs/screenshots/portable.png" });
     await fill("Wallet name", "Travel fixture");
     await click("Continue");
     await fill("Master password", pass);
@@ -553,7 +575,10 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w
       .getByText(/Copy created and selected/)
       .waitFor({ state: "hidden", timeout: 8000 });
-    await w.screenshot({ path: "wallets.png", fullPage: true });
+    await w.screenshot({
+      path: "docs/screenshots/wallets.png",
+      fullPage: true,
+    });
     await click("Lock and switch");
     await w.getByLabel("Wallet ID", { exact: true }).waitFor();
     assert.equal(
