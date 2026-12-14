@@ -222,6 +222,10 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
         document.querySelector('aside img[src="icon.png"]')?.naturalWidth > 0 &&
         !document.documentElement.classList.contains("light"),
     );
+    assert.equal(
+      await w.locator("veyra-overview .shortcuts button").count(),
+      6,
+    );
     await w.getByText("Expired or due within 30 days").waitFor();
     await w.getByText("Copied", { exact: true }).waitFor({ state: "hidden" });
     await w

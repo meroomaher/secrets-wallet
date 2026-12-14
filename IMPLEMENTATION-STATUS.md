@@ -98,3 +98,7 @@ One Linux Electron startup smoke test checked the title, loaded logo and isolate
 ## Veyra renderer migration — partial
 
 Theme switcher migrated to strict TypeScript, Angular and Tailwind utilities. Linux Electron smoke check with fictional data exercised dark, light and system selection. ImageMagick AE reported zero changed pixels for setup and both overview baselines. Other screens remain JavaScript. Windows packaging and the full desktop suite still need verification for this change.
+
+## Overview migration
+
+Angular now renders overview counts, shortcuts, backup status, expiration alerts and recent lists. The JS adapter passes display metadata and resolves record IDs against live records. Linux Electron smoke checked six shortcuts, All secrets navigation and return. Dark and light overview screenshots matched the original baselines exactly. Full desktop and Windows checks pending.

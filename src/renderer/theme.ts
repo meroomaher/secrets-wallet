@@ -1,3 +1,4 @@
+import { registerOverview } from "./overview";
 import {
   Component,
   ComponentRef,
@@ -95,3 +96,4 @@ customElements.define(
     }
   },
 );
+registerOverview(application);
