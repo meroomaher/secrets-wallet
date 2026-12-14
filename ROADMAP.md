@@ -28,3 +28,9 @@ Validate mixed-DPI resizing, keyboard and assistive technology behavior on Windo
 
 ## Local build checkpoint
 Use local checks instead of Actions for new increments. Validate the Windows ZIP launcher on a Windows x64 machine. No hosted runs are needed for ordinary development.
+
+## Renderer migration checkpoint
+
+All eight layout groups have Angular components. The last batch covers the configuration editors, security and preferences, session activity and Quick Access, help and the shared renderer entry point. Native controls and JavaScript adapters remain for selected workflows. The Electron main process and storage modules remain JavaScript.
+
+Release gates still include Windows desktop and installer tests, accessibility and visual review, security audit and outstanding functional gaps in REQUIREMENTS.md. The configuration tools edit snapshots only. Native deployment and privileged hosts updates remain separate work.

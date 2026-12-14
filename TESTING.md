@@ -33,3 +33,7 @@ The Electron test checks setup height, palette and icon selection, existing wall
 
 ## Local build
 Use BUILD-AND-RELEASE.md. The local build stops on failed checks and isolates screenshots. Confirm on Windows x64 that the extracted ZIP builds from a path containing spaces, the two executables match SHA256SUMS.txt, and a failed check prevents packaging. Tests use a temporary user profile and replace the system clipboard.
+
+## Renderer upgrade regression checks
+
+Run `npm run desktop` in an isolated desktop session. The suite uses temporary wallet data and writes fictional screenshots under docs/screenshots in its working directory. The configuration checks enter a documentation-only address and a fictional SSH host in memory. They never select live system files. The test sends navigation events for Quick Access and tray privacy changes, then verifies masking after returning to Standard. Test actual tray clicks, global keys, focus return, Windows enrollment, startup, and scaling separately on Windows.

@@ -1,5 +1,3 @@
-import { registerSidebar } from "./sidebar";
-import { registerOverview } from "./overview";
 import {
   Component,
   ComponentRef,
@@ -11,7 +9,7 @@ import {
   output,
   signal,
 } from "@angular/core";
-import { createApplication } from "@angular/platform-browser";
+import type { ApplicationRef } from "@angular/core";
 
 type Theme = "system" | "light" | "dark";
 declare function glyph(key: string): SVGElement;
@@ -69,33 +67,32 @@ class ThemeToggle {
   }
 }
 
-const application = createApplication();
-customElements.define(
-  "veyra-theme",
-  class extends HTMLElement {
-    initial!: Theme;
-    save!: (mode: Theme) => Promise<void>;
-    onFailure!: () => void;
-    private ref?: ComponentRef<ThemeToggle>;
-    async connectedCallback() {
-      const app = await application;
-      if (!this.isConnected || this.ref) return;
-      const ref = createComponent(ThemeToggle, {
-        environmentInjector: app.injector,
-        hostElement: this,
-      });
-      this.ref = ref;
-      ref.instance.active.set(this.initial);
-      ref.setInput("save", this.save);
-      ref.instance.failed.subscribe(this.onFailure);
-      app.attachView(ref.hostView);
-      ref.changeDetectorRef.detectChanges();
-    }
-    disconnectedCallback() {
-      this.ref?.destroy();
-      this.ref = undefined;
-    }
-  },
-);
-registerOverview(application);
-registerSidebar(application);
+export function registerTheme(application: Promise<ApplicationRef>) {
+  customElements.define(
+    "veyra-theme",
+    class extends HTMLElement {
+      initial!: Theme;
+      save!: (mode: Theme) => Promise<void>;
+      onFailure!: () => void;
+      private ref?: ComponentRef<ThemeToggle>;
+      async connectedCallback() {
+        const app = await application;
+        if (!this.isConnected || this.ref) return;
+        const ref = createComponent(ThemeToggle, {
+          environmentInjector: app.injector,
+          hostElement: this,
+        });
+        this.ref = ref;
+        ref.instance.active.set(this.initial);
+        ref.setInput("save", this.save);
+        ref.instance.failed.subscribe(this.onFailure);
+        app.attachView(ref.hostView);
+        ref.changeDetectorRef.detectChanges();
+      }
+      disconnectedCallback() {
+        this.ref?.destroy();
+        this.ref = undefined;
+      }
+    },
+  );
+}

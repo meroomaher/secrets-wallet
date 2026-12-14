@@ -33,8 +33,12 @@ The locked renderer measures its current form and requests a 484 DIP content win
 
 The shell loads ui/desktop.css after the existing base styles. A static subset of Lucide icon nodes is built into ui/icons.js, with the license alongside it. Wallets can carry an encrypted optional badge name and palette index. Legacy symbol wallets remain readable. Variable and field actions use native popovers and inline 32px rows.
 
-## Incremental renderer migration
+## Renderer integration
 
-The theme selector in src/renderer/theme.ts is a standalone Angular 21 component. Its custom element attaches on connection and destroys its view on removal. The existing renderer owns settings persistence and IPC. Angular templates compile ahead of time and the linker runs during bundling. Tailwind 4 scans only the component, with utilities only and no Preflight. Keep shared colors, typography and layout in ui until each screen passes visual comparison.
+Angular 21 standalone components in src/renderer own screen layouts. main.ts creates one Angular application and registers the custom elements. page.ts manages component lifetime and pending actions for shared page types. Native controls in controls.ts keep existing credential editors and workflow adapters in ui/app.js connected without duplicating passwords in Angular form state. The app still uses JavaScript for shell coordination, authentication calls, data adapters, and selected field editors. A full conversion of the Electron and storage layers to TypeScript is outside this renderer change.
+
+The toolbar and tray share the same profile-change function. The main process enforces reauthentication. Quick Access receives metadata and field IDs only. Opening a result resolves the current record, and copying goes through the authorized main-process operation. Configuration editors use local fixture or user-selected files and store encrypted snapshots only.
+
+Angular templates compile ahead of time and the linker runs during bundling. src/renderer/main.css explicitly lists Tailwind utilities without Preflight so unrelated TypeScript identifiers cannot generate conflicting CSS. The pre-existing design rules live in ui/style.css and ui/desktop.css. Only generated/main.js and generated/main.css are added to the renderer asset allowlist for the Angular build.
 
 Run npm run build:ui after source changes when launching Electron directly. npm start, npm run desktop, npm run build:local and npm run pack:win compile automatically. Generated files in ui/generated are local build outputs. Baseline images live in docs/screenshots.

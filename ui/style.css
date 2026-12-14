@@ -209,12 +209,12 @@ aside small {
   font-size: 11px;
   letter-spacing: 0.14em;
 }
-article > .row:first-child {
+veyra-toolbar > .row:first-child {
   padding-bottom: 14px;
   border-bottom: 1px solid var(--line);
   margin-bottom: 12px;
 }
-article > .row:first-child strong {
+veyra-toolbar > .row:first-child strong {
   margin-right: auto;
 }
 input[type="checkbox"] {

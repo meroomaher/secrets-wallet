@@ -106,3 +106,31 @@ Angular now renders overview counts, shortcuts, backup status, expiration alerts
 ## Sidebar migration
 
 Angular renders the 18 destinations and active state on the native aside. The JS shell still owns routing and collapse state. Linux Electron smoke verified button count, Enter and Space collapse and expand, Favorites and Overview navigation, Ctrl+K focus and zero pixel differences for both dashboard themes. Full desktop suite and Windows validation pending.
+
+## Toolbar migration
+
+Angular renders the active wallet button, navigation toggle, privacy selector, lock, search and new secret controls. The JS adapter retains authorization and record filtering. Linux Electron smoke verified wallet management, Ctrl+K and filtering, collapse, canceled downgrade, High Privacy and lock. Both overview themes matched baseline pixels. Full desktop and Windows runs pending.
+
+## Setup and unlock migration
+
+Angular renders the four-step wizard, unlock, restore and unavailable-storage layouts. Native controls stay with the existing authentication and storage adapter. The component clears password inputs on teardown. Linux Electron smoke verified matching-password validation, Back, creation, lock, switching to restore and back, wrong password rejection and Enter to unlock. The initial wizard matched the fictional baseline pixel for pixel. Backup restoration, Windows account unlock and unavailable storage were not exercised in this run.
+
+## Record browser migration
+
+Angular handles scoped lists, ranking, filters, list/grid rendering, 50-item pages and bulk selection. The adapter passes record metadata and searchable names only. Linux Electron smoke verified favorites, nested collection move and filter, grid, trash and restore, metadata search with Trusted Workspace enabled, environment variable names and the SSH list. Unit suite 35/35. Large-list paging, full desktop suite and native Windows checks pending. Detail and editor remain JavaScript.
+
+## Record detail and editor
+
+Angular renders the layouts, templates, action buttons and metadata form structure. Native controls still handle individual field actions and values. Teardown clears editor field copies, detaches controls and cancels reveal timers. Linux Electron with fictional data verified creation, field movement, masking, individual and bulk reveals, clipboard, empty template values, attachment retention across edit, unchanged secret retention, trash and restore. Full desktop and Windows runs remain pending.
+
+## Wallet, Studio and generator layouts
+
+Six Angular layouts share a typed page lifecycle. Native authentication controls, dotenv editing, comparison, and privileged operations remain in their existing adapters. Generator save uses the algorithm selected at generation time and clears displayed results on teardown.
+
+Linux Electron checks covered icon save, generating hex and changing the selector before saving to the editor, raw and visual dotenv editing, sanitized preview, environment save, Ed25519 generation, encrypted backup and export, restore entry and backup verification. An initial backup test incorrectly targeted protected application storage. Repeating with an independent temporary directory passed. Unit suite 35/35. Full desktop, visual parity, actual restore, SSH import and Windows verification remain pending for this batch.
+
+## Final renderer layout batch
+
+The configuration snapshot editors, Security, Settings, Recently Used, Quick Access and Help now use Angular components. src/renderer/main.ts registers the screens. The JavaScript adapter retains native security controls, IPC and navigation. The shared privacy handler fixes the obsolete tray change listener. Configuration editing now displays both keys and values and does not reference Environment Studio controls.
+
+Build, lint, type checks, source scan and 35 unit tests passed on Linux. Actual tray clicks, native Windows verification, packaging and security review remain separate release gates.

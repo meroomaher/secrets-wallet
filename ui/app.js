@@ -13,8 +13,7 @@ let info,
   page = "Overview",
   content,
   query = "",
-  noticeTimer,
-  hideTimer;
+  noticeTimer;
 function el(tag, ...children) {
   const e = document.createElement(tag);
   e.append(...children);
@@ -361,7 +360,7 @@ function themes() {
 function welcome(mode = info.wallets.length ? "unlock" : "create") {
   const create = mode === "create",
     unlock = mode === "unlock",
-    section = el("section"),
+    section = document.createElement("section", { is: "veyra-setup" }),
     p = input("Master password", "", "password"),
     repeat = input("Confirm password", "", "password"),
     name = input("Wallet name"),
@@ -428,21 +427,6 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
     },
     true,
   );
-  section.append(
-    row(
-      Object.assign(el("img"), { src: "icon.png", width: 58, alt: "" }),
-      el("h1", "Veyra"),
-    ),
-    el("p", "Your infrastructure. Your secrets. Your control."),
-    el(
-      "small",
-      create
-        ? "NEW ENCRYPTED WALLET"
-        : unlock
-          ? "UNLOCK WALLET"
-          : "RESTORE AS A NEW WALLET",
-    ),
-  );
   const chooseLocation = async (external) => {
     const result = await call("location", { external });
     if (result) {
@@ -466,145 +450,12 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
     ),
   );
   locationPanel.className = "location";
-  if (info.unavailable) {
-    section.append(
-      el(
-        "strong",
-        "Storage unavailable. Reconnect the drive or choose another folder.",
-      ),
-      button("Retry storage", initialize, true),
-      locationPanel,
-    );
-    section.setAttribute("role", "alert");
-    main.replaceChildren(section);
-    return;
-  }
-  if (!create) section.append(locationPanel);
-  if (create) {
-    const heading = el("h2"),
-      body = el("div"),
-      steps = el("small"),
-      controls = row();
-    const stages = [
-      [
-        "Your workspace",
-        () => [
-          el(
-            "p",
-            "Create a local encrypted wallet on this device. Open an existing encrypted copy with Import backup.",
-          ),
-          locationPanel,
-          el("small", "WALLET NAME"),
-          row(icon.control, name),
-          label("Include fictional data", demo),
-        ],
-      ],
-      [
-        "Protect your wallet",
-        () => [
-          label("Authentication", method),
-          p,
-          repeat,
-          strength,
-          generate,
-          el(
-            "p",
-            "Use a unique passphrase of at least 12 characters. Store key files separately. RSA requires a dedicated unencrypted PKCS#8 private key. Combined mode requires both factors.",
-          ),
-        ],
-      ],
-      [
-        "Recovery and privacy",
-        () => [
-          el(
-            "p",
-            "Lost authentication factors cannot be recovered. Automatic versions protect against mistakes. Keep a separate encrypted backup off this device.",
-          ),
-          label("Previous versions to keep", retention),
-          label("Open Backups after setup", planBackup),
-          label("Privacy profile", profile),
-          el(
-            "p",
-            "Trusted Workspace shows all values and disables idle locking and clipboard expiry.",
-          ),
-        ],
-      ],
-      [
-        "Desktop preferences",
-        () => [
-          row(el("span", "Theme"), themes()),
-          label("When closing", close),
-          ...(info.windows
-            ? [label("Launch locked in the tray at Windows sign-in", start)]
-            : []),
-          el("p", "Wallet storage · " + info.location),
-        ],
-      ],
-    ];
-    let index = 0;
-    function draw() {
-      const [title, fields] = stages[index];
-      steps.textContent = "STEP " + (index + 1) + " OF " + stages.length;
-      heading.textContent = title;
-      body.replaceChildren(...fields());
-      const next = button(
-        "Continue",
-        () => {
-          if (index === 0 && (!name.value.trim() || name.value.length > 256))
-            return notify("Enter a name of 1 to 256 characters.");
-          if (
-            index === 1 &&
-            ![1, 3].includes(method.selectedIndex) &&
-            (p.value.length < 12 ||
-              p.value.length > 1024 ||
-              p.value !== repeat.value)
-          )
-            return notify("Use matching passwords of 12 to 1,024 characters.");
-          index++;
-          draw();
-        },
-        true,
-      );
-      const primary = index === stages.length - 1 ? submit : next;
-      controls.replaceChildren();
-      if (index)
-        controls.append(
-          button("Back", () => {
-            index--;
-            draw();
-          }),
-        );
-      controls.append(primary);
-      section.onkeydown = (e) => {
-        if (e.key === "Enter" && e.target.tagName === "INPUT") {
-          e.preventDefault();
-          primary.click();
-        }
-      };
-      if (index === 0) name.focus();
-      else body.querySelector("input,select")?.focus();
-    }
-    section.append(
-      steps,
-      heading,
-      body,
-      controls,
-      el("hr"),
-      row(
-        button("Import backup", () => welcome("restore")),
-        ...(info.wallets.length
-          ? [button("Unlock existing", () => welcome("unlock"))]
-          : []),
-      ),
-    );
-    main.replaceChildren(section);
-    draw();
-    return;
-  }
+  const unlockFields = [],
+    verify = [];
   if (unlock) {
     const panel = el("div");
     wallets.onchange = () => panel.replaceChildren();
-    section.append(
+    unlockFields.push(
       wallets,
       button("Previous versions", async () => {
         const id = wallets.value,
@@ -634,7 +485,7 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
     );
   }
   if (unlock && info.windows && !info.external)
-    section.append(
+    unlockFields.push(
       button("Unlock with enrolled Windows account", async () => {
         const result = await call("accountUnlock", { id: wallets.value });
         activeMethod = result.method;
@@ -643,13 +494,9 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
         navigate("Overview");
       }),
     );
-  section.append(method, p);
+  unlockFields.push(method, p);
   if (mode === "restore") {
-    section.append(
-      el(
-        "p",
-        "Verify a file without restoring it, or choose an encrypted wallet to restore as a new copy. Use its original authentication factors.",
-      ),
+    verify.push(
       button("Verify backup only", async () => {
         try {
           const ok = await call("verifyBackup", {
@@ -670,23 +517,59 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
       }),
     );
   }
-  section.append(submit);
-  const actions = row(themes());
-  for (const [op, t] of Object.entries({
-    unlock: "Unlock existing",
-    create: "New wallet",
-    restore: "Import backup",
-  }))
-    if (op !== mode && (op !== "unlock" || info.wallets.length))
-      actions.append(button(t, () => welcome(op)));
-  section.append(
-    el("hr"),
-    actions,
-    el("small", "AURORAS TECHNOLOGIES  /  " + info.version),
-  );
-  section.onkeydown = (e) => {
-    if (unlock && e.key === "Enter" && e.target.tagName === "INPUT")
-      submit.click();
+  section.model = {
+    mode,
+    unavailable: info.unavailable,
+    wallets: !!info.wallets.length,
+    location: info.location,
+    version: info.version,
+    fields: {
+      storage: [locationPanel],
+      identity: [
+        row(icon.control, name),
+        label("Include fictional data", demo),
+      ],
+      factors: create
+        ? [label("Authentication", method), p, repeat, strength, generate]
+        : [],
+      recovery: [
+        label("Previous versions to keep", retention),
+        label("Open Backups after setup", planBackup),
+        label("Privacy profile", profile),
+      ],
+      desktop: [
+        label("When closing", close),
+        ...(info.windows
+          ? [label("Launch locked in the tray at Windows sign-in", start)]
+          : []),
+      ],
+      unlock: unlockFields,
+      verify,
+    },
+    themes,
+    submit,
+    switchMode: welcome,
+    retry: initialize,
+    clear: () => {
+      p.value = repeat.value = "";
+    },
+    validate: (step) => {
+      if (step === 0 && (!name.value.trim() || name.value.length > 256)) {
+        notify("Enter a name of 1 to 256 characters.");
+        return false;
+      }
+      if (
+        step === 1 &&
+        ![1, 3].includes(method.selectedIndex) &&
+        (p.value.length < 12 ||
+          p.value.length > 1024 ||
+          p.value !== repeat.value)
+      ) {
+        notify("Use matching passwords of 12 to 1,024 characters.");
+        return false;
+      }
+      return true;
+    },
   };
   main.replaceChildren(section);
 }
@@ -710,8 +593,19 @@ const templates = {
   Custom: "",
 };
 let collapsed = false;
+async function changePrivacy(level) {
+  try {
+    data = await authorized(
+      "profile",
+      { level },
+      level < data.savedLevel ? 0 : 5,
+    );
+    navigate(page);
+  } catch {
+    notify("Profile unchanged");
+  }
+}
 function navigate(target) {
-  clearTimeout(hideTimer);
   page = target === "Open" || target === "Search" ? "All secrets" : target;
   query = "";
   const nav = document.createElement("aside", { is: "veyra-sidebar" });
@@ -732,45 +626,15 @@ function navigate(target) {
   );
   bar.className = "wallet-status";
   bar.setAttribute("role", "status");
-  const profile = select(profiles, profiles[data.level]);
-  profile.setAttribute("aria-label", "Privacy");
+  const options = [...profiles];
   if (data.temporary)
-    profile.options[0].textContent +=
+    options[0] +=
       " · " +
       (data.temporary.until
         ? "until " + new Date(data.temporary.until).toLocaleTimeString()
         : "until lock");
-
-  profile.onchange = async () => {
-    const level = profile.selectedIndex;
-    profile.selectedIndex = data.level;
-    try {
-      data = await authorized(
-        "profile",
-        { level },
-        level < data.savedLevel ? 0 : 5,
-      );
-      navigate(page);
-    } catch {
-      notify("Profile unchanged");
-    }
-  };
   content = el("div");
-  const search = input("Search titles, tags and field names…");
-  search.oninput = () => {
-    query = search.value;
-    records("All secrets");
-  };
   nav.hidden = collapsed;
-  const toggle = button("☰", () => {
-    collapsed = !collapsed;
-    nav.hidden = collapsed;
-    toggle.setAttribute("aria-expanded", String(!collapsed));
-  });
-  toggle.setAttribute("aria-controls", nav.id);
-  toggle.setAttribute("aria-label", "Toggle navigation");
-  toggle.setAttribute("aria-expanded", String(!collapsed));
-  iconOnly(toggle, "panel-left", "Toggle navigation");
   const walletMark = el(
     "span",
     data.badge ? glyph(data.badge.name) : data.icon || "◇",
@@ -779,33 +643,39 @@ function navigate(target) {
     walletMark.dataset.tint = String(data.badge.color);
     walletMark.title = data.badge.name;
   }
-  const heading = row(
-    toggle,
-    walletMark,
-    Object.assign(
-      button(data.name, () => navigate("Wallets")),
-      { title: "Manage or switch wallets", className: "active-wallet" },
-    ),
-    profile,
-    themes(),
-    button("Lock", () => call("lock")),
-  );
-  const article = el(
-    "article",
-    heading,
-    row(
-      glyph("search"),
-      search,
-      button("New secret", () => navigate("New secret"), true),
-    ),
-    content,
-    bar,
-  );
-  const skip = button("Skip to search", () => search.focus());
+  const toolbar = el("veyra-toolbar");
+  toolbar.focusOnMount = target === "Search";
+  toolbar.slots = [
+    [glyph("panel-left")],
+    [walletMark],
+    [themes()],
+    [glyph("search")],
+  ];
+  toolbar.model = {
+    wallet: data.name,
+    profiles: options,
+    level: data.level,
+    expanded: !collapsed,
+    toggle: () => {
+      collapsed = !collapsed;
+      nav.hidden = collapsed;
+      return !collapsed;
+    },
+    search: (value) => {
+      query = value;
+      records("All secrets");
+    },
+    privacy: changePrivacy,
+    wallets: () => navigate("Wallets"),
+    create: () => navigate("New secret"),
+    lock: () => call("lock"),
+    failure: () => notify("Unable to lock wallet."),
+  };
+  const article = el("article", toolbar, content, bar);
+  const skip = button("Skip to search", () => toolbar.focusSearch());
   skip.className = "skip";
   main.replaceChildren(skip, nav, article);
   window.scrollTo(0, 0);
-  if (target === "Search") search.focus();
   if (page === "New secret") editor();
   else if (page === "Settings") settings();
   else if (page === "Generators") generator();
@@ -820,88 +690,37 @@ function navigate(target) {
   else if (page === "Overview") overview();
   else records(page);
 }
+function showPage(name, model) {
+  const panel = el(name);
+  panel.model = { failure: recordFailure, ...model };
+  content.replaceChildren(panel);
+}
 function walletManager(preferred) {
-  const active = data.walletId;
   const badge = badgePicker(data.badge);
-  const others = info.wallets.filter((id) => id !== active);
-  const picker = select(others, preferred || others[0]);
-  const copyName = input("Name for duplicate");
-  content.replaceChildren(
-    el("small", "MANAGEMENT  /  WALLETS"),
-    el("h1", "Wallets"),
-    box(
-      el("small", "ACTIVE WALLET"),
-      row(
-        badge.control,
-        el("h2", data.name),
-        button("Save icon", async () => {
-          await mutate("rename", { name: data.name, badge: badge.result });
-          notify("Icon saved");
-        }),
-      ),
-      el("p", active),
-      el("p", info.location),
-      row(
-        button("Lock and create wallet", () =>
-          call("lock", { target: "create" }),
-        ),
-        button("Lock and import backup", () =>
-          call("lock", { target: "restore" }),
-        ),
-        button("Manage authentication", () => navigate("Security")),
-      ),
-    ),
-    box(
-      el("h2", "Switch wallet"),
-      el(
-        "p",
-        "Switching locks the current wallet. Other wallet names stay encrypted until unlock.",
-      ),
-      others.length
-        ? row(
-            label("Destination wallet ID", picker),
-            button(
-              "Lock and switch",
-              () => call("lock", { target: picker.value }),
-              true,
-            ),
-          )
-        : el("small", "No other wallets in this folder."),
-    ),
-    box(
-      el("h2", "Duplicate wallet"),
-      el(
-        "p",
-        "The copy uses a fresh encryption key and the same portable authentication factors. It includes trash, attachments and environment history. Windows enrollment, audit history and previous wallet versions stay here.",
-      ),
-      data.savedLevel === 4
-        ? el("strong", "Maximum Privacy blocks duplication.")
-        : row(
-            copyName,
-            button(
-              "Create duplicate",
-              async () => {
-                if (
-                  !copyName.value.trim() ||
-                  copyName.value.trim() === data.name
-                )
-                  return notify("Choose a different wallet name.");
-                const id = await authorized(
-                  "duplicateWallet",
-                  { name: copyName.value },
-                  0,
-                );
-                info = await call("list");
-                walletManager(id);
-                notify(
-                  "Copy created and selected. The original is still open.",
-                );
-              },
-              true,
-            ),
-          ),
-    ),
-  );
+  const others = info.wallets.filter((id) => id !== data.walletId);
+  showPage("veyra-wallets", {
+    name: data.name,
+    id: data.walletId,
+    location: info.location,
+    badge: badge.control,
+    others,
+    preferred: preferred || others[0],
+    restricted: data.savedLevel === 4,
+    saveIcon: async () => {
+      await mutate("rename", { name: data.name, badge: badge.result });
+      notify("Icon saved");
+    },
+    lock: (target) => call("lock", { target }),
+    security: () => navigate("Security"),
+    duplicate: async (name) => {
+      if (!name.trim() || name.trim() === data.name)
+        return notify("Choose a different wallet name.");
+      const id = await authorized("duplicateWallet", { name }, 0);
+      info = await call("list");
+      walletManager(id);
+      notify("Copy created and selected. The original is still open.");
+    },
+  });
 }
 function versionStatus() {
   const versions = data.versions;
@@ -923,43 +742,15 @@ function backupButton() {
   });
 }
 function backups() {
-  const versions = data.versions;
-  content.replaceChildren(
-    el("small", "MANAGEMENT  /  RECOVERY"),
-    el("h1", "Backups"),
-    box(
-      el("h2", "Independent encrypted copy"),
-      el(
-        "p",
-        "Save a new file on a separate drive. Keep the original authentication factors safe. Windows account access does not transfer.",
-      ),
-      data.level === 4
-        ? el("strong", "Maximum Privacy blocks export.")
-        : backupButton(),
+  showPage("veyra-backups", {
+    status: versionStatus(),
+    dates: (data.versions?.dates || []).map((time) =>
+      new Date(time).toLocaleString(),
     ),
-    box(
-      el("h2", "Automatic versions"),
-      el("strong", versionStatus()),
-      el(
-        "p",
-        "Previous snapshots share this wallet’s storage. These dates come from filenames and have not been verified.",
-      ),
-      button("Change retention in Security", () => navigate("Security")),
-    ),
-    el("h2", "Verify or restore"),
-    el(
-      "p",
-      "Lock the wallet and choose Import backup to verify an external file. Choose Previous versions on the unlock screen to restore a local snapshot. Restoration creates a separate wallet.",
-    ),
-    button("Lock for recovery", () => call("lock")),
-  );
-  if (versions?.count) {
-    content.append(el("h3", "Latest local versions"));
-    const list = el("ol");
-    for (const time of versions.dates)
-      list.append(el("li", new Date(time).toLocaleString()));
-    content.append(list);
-  }
+    backup: data.level === 4 ? null : backupButton(),
+    security: () => navigate("Security"),
+    lock: () => call("lock"),
+  });
 }
 // This list belongs only to the current renderer. Lock reloads the document.
 let recentIds = [];
@@ -973,115 +764,51 @@ function recentRecords() {
   recentIds = recentIds.filter((id) => current.has(id));
   return recentIds.map((id) => current.get(id));
 }
+function openLiveRecord(id) {
+  const record = data.records.find((r) => r.id === id && !r.trash);
+  if (record) detail(record);
+}
 function recentPage() {
-  const items = recentRecords();
-  content.replaceChildren(
-    el("small", "WORKSPACE  /  ACTIVITY"),
-    el("h1", "Recently Used"),
-    el(
-      "p",
-      "Up to 30 records opened this session, including Quick Access copies. Locking clears this list.",
-    ),
-  );
-  if (!items.length)
-    content.append(
-      box(
-        el("h2", "No recent activity"),
-        button("Browse records", () => navigate("All secrets")),
-      ),
-    );
-  else
-    content.append(
-      button("Clear recent activity", () => {
-        recentIds = [];
-        recentPage();
-      }),
-      ...items.map(summary),
-    );
+  showPage("veyra-recent", {
+    items: recentRecords().map(metadata),
+    browse: () => navigate("All secrets"),
+    clear: () => {
+      recentIds = [];
+      recentPage();
+    },
+    open: openLiveRecord,
+  });
 }
 function help() {
-  content.replaceChildren(
-    el("small", "MANAGEMENT  /  HELP"),
-    el("h1", "Veyra · " + info.version),
-    el("p", "Auroras Technologies · auroras.ae"),
-    box(
-      el("h2", "Getting started"),
-      el(
-        "p",
-        "Create a secret with a template or your own field names. Search uses unlocked metadata. Recently Used clears when you lock.",
-      ),
-      row(
-        button("Create a record", () => navigate("New secret")),
-        button("Switch wallets", () => navigate("Wallets")),
-      ),
-    ),
-    box(
-      el("h2", "Recovery and privacy"),
-      el(
-        "p",
-        "Save a separate encrypted backup. Keep its original authentication factors safe. There is no password reset. Lock before ejecting a drive. Clipboard history may retain copied values.",
-      ),
-      row(
-        button("Review backups", () => navigate("Backups")),
-        button("Review security", () => navigate("Security")),
-      ),
-    ),
-    el("h2", "Keyboard shortcuts"),
-    row(el("strong", "Ctrl+K"), el("span", "Focus search in the workspace")),
-    el("h3", "Global shortcuts"),
-  );
-  for (const [key, action] of Object.entries({
-    V: "Open Veyra",
-    K: "Quick Access",
-    N: "New secret",
-    P: "Generators",
-    E: "Environment Studio",
-    S: "SSH keys",
-    L: "Lock all wallets",
-  })) {
-    const chord = (key === "L" ? "Ctrl+Shift+" : "Ctrl+Alt+") + key;
-    content.append(
-      row(
-        el("strong", chord),
-        el(
-          "span",
-          action + (info.conflicts.includes(chord) ? " · unavailable" : ""),
-        ),
-      ),
-    );
-  }
-  content.append(
-    el("h2", "Development build"),
-    el(
-      "p",
-      "Use fictional data only. Report security concerns privately to the repository owner. Never include credentials or wallet files.",
-    ),
-    el("small", "Built with Electron, Node.js, hash-wasm and sshpk."),
-  );
+  showPage("veyra-help", {
+    version: info.version,
+    conflicts: info.conflicts,
+    navigate,
+  });
 }
+const metadata = ({
+  id,
+  title,
+  category,
+  favorite,
+  collection,
+  tags,
+  description,
+  expires,
+  updated,
+}) => ({
+  id,
+  title,
+  category,
+  favorite,
+  collection,
+  tags,
+  description,
+  expires,
+  updated,
+});
 function overview() {
   const panel = document.createElement("veyra-overview");
-  const metadata = ({
-    id,
-    title,
-    category,
-    favorite,
-    collection,
-    tags,
-    description,
-    expires,
-    updated,
-  }) => ({
-    id,
-    title,
-    category,
-    favorite,
-    collection,
-    tags,
-    description,
-    expires,
-    updated,
-  });
   const commands = {
     "New server": () => editor(undefined, undefined, "Linux server"),
     "Generate password": () => navigate("Generators"),
@@ -1107,159 +834,43 @@ function overview() {
   };
   content.replaceChildren(panel);
 }
-function summary(r) {
-  return box(
-    row(
-      button(r.title, () => detail(r)),
-      el("strong", r.category),
-      r.favorite ? "★" : "",
-    ),
-    el("p", [r.collection, r.tags, r.description].filter(Boolean).join(" · ")),
-  );
-}
 function records(scope) {
-  content.replaceChildren(el("h1", scope));
-  if (scope === "Environment Studio")
-    content.append(
-      button("New environment", () => environment(""), true),
-      button("Import .env", () => importEnv()),
-    );
-  if (scope === "SSH keys")
-    content.append(button("Generate or import key", ssh, true));
-  const candidates = data.records.filter(
-    (x) =>
-      x.trash === (scope === "Trash") &&
-      (scope !== "Favorites" || x.favorite) &&
-      (scope !== "Servers" || /server/i.test(x.category)) &&
-      (scope !== "Environment Studio" || x.category === "Environment") &&
-      (scope !== "SSH keys" || x.category === "SSH key"),
-  );
-  const categories = [...new Set(candidates.map((x) => x.category))].sort();
-  const paths = new Set();
-  for (const x of candidates) {
-    if (!x.collection) continue;
-    const parts = x.collection.split("/");
-    for (let i = 1; i <= parts.length; i++)
-      paths.add(parts.slice(0, i).join("/"));
-  }
-  const collections = [...paths].sort();
-  const byCategory = select(
-    ["All categories", ...categories],
-    "All categories",
-  );
-  const byCollection = select(
-    ["All collections", "Unfiled", ...collections],
-    "All collections",
-  );
-  const order = select(["Best match", "Title", "Last modified"], "Best match");
-  const display = select(["List", "Grid"], "List");
-  const bulk = el("div"),
-    results = el("div");
-  content.append(
-    row(
-      label("Category filter", byCategory),
-      label(
-        scope === "Environment Studio" ? "Project filter" : "Collection filter",
-        byCollection,
-      ),
-      label("Order", order),
-      label("Layout", display),
-    ),
-    bulk,
-    results,
-  );
-  function render() {
-    results.replaceChildren();
-    bulk.replaceChildren();
-    results.className = display.value === "Grid" ? "record-grid" : "";
-    const term = query.trim().toLowerCase();
-    const matches = [];
-    for (const x of candidates) {
-      if (byCategory.selectedIndex && x.category !== byCategory.value) continue;
-      if (byCollection.selectedIndex === 1 && x.collection) continue;
-      if (
-        byCollection.selectedIndex > 1 &&
-        x.collection !== byCollection.value &&
-        !x.collection.startsWith(byCollection.value + "/")
-      )
-        continue;
-      const title = x.title.toLowerCase();
-      const rank = !term
-        ? 0
-        : title === term
-          ? 4
-          : title.startsWith(term)
-            ? 3
-            : title.includes(term)
-              ? 2
-              : [
-                    x.description,
-                    x.collection,
-                    x.category,
-                    x.tags,
-                    ...(x.variables || []),
-                    ...x.fields.flatMap((f) => [f.key, f.file]),
-                  ]
-                    .join(" ")
-                    .toLowerCase()
-                    .includes(term)
-                ? 1
-                : -1;
-      if (rank >= 0) matches.push({ x, rank });
-    }
-    matches.sort((a, b) =>
-      order.selectedIndex === 0
-        ? b.rank - a.rank
-        : order.selectedIndex === 1
-          ? a.x.title.localeCompare(b.x.title)
-          : b.x.updated.localeCompare(a.x.updated),
-    );
-    const selected = new Set();
-    function refresh() {
-      bulk.replaceChildren();
-      if (!selected.size) return;
-      const field = input("Collection path or tag");
-      const apply = (kind) =>
-        mutate("organize", { ids: [...selected], kind, value: field.value });
-      bulk.append(
-        row(
-          el("b", selected.size + " selected"),
-          field,
-          button("Move to collection", () => apply("collection")),
-          button("Add tag", () => apply("tag")),
-        ),
+  const panel = el("veyra-browser");
+  panel.model = {
+    scope,
+    query,
+    records: data.records.map((record) => ({
+      ...metadata(record),
+      trash: record.trash,
+      // Limit the browser index to metadata even in Trusted Workspace.
+      names: query.trim()
+        ? [
+            ...(record.variables || []),
+            ...record.fields.flatMap((field) => [field.key, field.file]),
+          ]
+        : [],
+    })),
+    open: (id) => {
+      const record = data.records.find(
+        (item) => item.id === id && item.trash === (scope === "Trash"),
       );
-    }
-    if (!matches.length) results.append(el("p", "No matching records."));
-    let offset = 0;
-    function more() {
-      matches.slice(offset, offset + 50).forEach(({ x }) => {
-        const card = summary(x);
-        if (!x.trash) {
-          const mark = input("Select " + x.title, "", "checkbox");
-          mark.onchange = () => {
-            if (mark.checked) selected.add(x.id);
-            else selected.delete(x.id);
-            refresh();
-          };
-          card.firstChild.prepend(mark);
-        }
-        results.append(card);
-      });
-      offset += 50;
-      if (offset < matches.length) {
-        const b = button("Load more", () => {
-          b.remove();
-          more();
-        });
-        results.append(b);
+      if (record) return detail(record);
+    },
+    run: (operation) => {
+      switch (operation) {
+        case "New environment":
+          return environment("");
+        case "Import .env":
+          return importEnv();
+        case "Generate or import key":
+          return ssh();
       }
-    }
-    more();
-  }
-  for (const control of [byCategory, byCollection, order, display])
-    control.onchange = render;
-  render();
+    },
+    organize: (ids, kind, value) => mutate("organize", { ids, kind, value }),
+    failure: () =>
+      notify("Unable to complete. Check credentials, input and file limits."),
+  };
+  content.replaceChildren(panel);
 }
 async function mutate(op, args) {
   const next = await call(op, args);
@@ -1268,59 +879,28 @@ async function mutate(op, args) {
     navigate(page === "New secret" ? "All secrets" : page);
   }
 }
+function recordFailure() {
+  notify("Unable to complete. Check credentials, input and file limits.");
+}
 function detail(r) {
   if (!r.trash) remember(r.id);
-  content.replaceChildren(el("h1", r.title), el("p", r.description));
-  if (r.expires) content.append(el("p", "Expires " + r.expires));
-  const action = (name, op) => button(name, () => mutate(op, { id: r.id }));
-  if (r.trash) {
-    content.append(
-      action("Restore", "restoreRecord"),
-      button("Delete permanently", () => {
-        if (confirm("Permanently delete this record?"))
-          return mutate("purge", { id: r.id });
-      }),
-    );
-    return;
-  }
-  const actions = row(
-    button("Edit", () => editor(r)),
-    action("Duplicate", "duplicate"),
-    action("Attach file", "attach"),
-    action("Move to trash", "trash"),
-  );
-  content.append(actions);
+  const panel = el("veyra-detail"),
+    fields = [];
   const dotenv = envField(r);
-  if (dotenv)
-    actions.append(
-      button("Edit environment", async () =>
-        environment(
-          await authorized("reveal", { id: r.id, field: dotenv.id }),
-          r,
-        ),
-      ),
-    );
-  const templateName = input("Template name");
-  const saveTemplate = el(
-    "details",
-    el("summary", "Save as reusable template"),
-    el("p", "Only the category and text field names are saved."),
-    row(
-      templateName,
-      button("Save template", () =>
-        mutate("template", { id: r.id, name: templateName.value }),
-      ),
-    ),
-  );
-  content.append(saveTemplate);
+  let generation = 0;
+  const cleanups = [];
   const reveals = new Map();
-  for (const f of r.fields) {
+  for (const f of r.trash ? [] : r.fields) {
     const args = { id: r.id, field: f.id },
       value = el("pre", f.file ?? f.value ?? "••••••••"),
       tools = row(el("b", f.key));
+    cleanups.push(() => {
+      value.textContent = "";
+    });
     let visible = data.level < 2;
     if (!f.file && data.level !== 0) {
       let timer;
+      cleanups.push(() => clearTimeout(timer));
       function showValue(text) {
         clearTimeout(timer);
         visible = text !== undefined;
@@ -1333,9 +913,12 @@ function detail(r) {
         if (visible && data.level >= 2)
           timer = setTimeout(() => showValue(), data.policy.reveal * 1000);
       }
-      const reveal = button(visible ? "Hide" : "Reveal", async () =>
-        showValue(visible ? undefined : await authorized("reveal", args)),
-      );
+      const reveal = button(visible ? "Hide" : "Reveal", async () => {
+        if (visible) return showValue();
+        const before = generation;
+        const text = await authorized("reveal", args);
+        if (panel.isConnected && generation === before) showValue(text);
+      });
       reveals.set(f.id, showValue);
       tools.append(reveal);
     }
@@ -1357,18 +940,44 @@ function detail(r) {
         ],
         b.textContent,
       );
-    content.append(variableRow(key, value, tools));
+    fields.push(variableRow(key, value, tools));
   }
-  if (reveals.size)
-    actions.append(
-      button("Reveal all", async () => {
-        const pairs = await authorized("revealAll", { id: r.id });
-        for (const [id, value] of pairs) reveals.get(id)?.(value);
-      }),
-      button("Hide all", () => reveals.forEach((show) => show())),
-    );
+  panel.model = {
+    title: r.title,
+    description: r.description,
+    expires: r.expires,
+    trash: r.trash,
+    environment: !!dotenv,
+    fields,
+    canReveal: reveals.size > 0,
+    edit: () => editor(r),
+    action: (op) => mutate(op, { id: r.id }),
+    editEnvironment: async () => {
+      const source = await authorized("reveal", { id: r.id, field: dotenv.id });
+      if (panel.isConnected) environment(source, r);
+    },
+    template: (name) => mutate("template", { id: r.id, name }),
+    reveal: async () => {
+      const before = generation;
+      const pairs = await authorized("revealAll", { id: r.id });
+      if (panel.isConnected && before === generation)
+        for (const [id, text] of pairs) reveals.get(id)?.(text);
+    },
+    hide: () => {
+      generation++;
+      reveals.forEach((show) => show());
+    },
+    dispose: () => {
+      generation++;
+      cleanups.forEach((clean) => clean());
+      reveals.clear();
+    },
+    failure: recordFailure,
+  };
+  content.replaceChildren(panel);
 }
 function editor(record, initial, preset = "Generic secret") {
+  const panel = el("veyra-editor");
   const title = input("Title", record?.title),
     category = input("Category", record?.category || "Generic secret"),
     desc = input("Description", record?.description),
@@ -1409,6 +1018,7 @@ function editor(record, initial, preset = "Generic secret") {
             const v =
               f.value ??
               (await authorized("reveal", { id: record.id, field: f.id }));
+            if (!panel.isConnected || !fields.includes(f)) return;
             fields.push({ key: f.key, value: v });
             draw();
           }),
@@ -1422,133 +1032,82 @@ function editor(record, initial, preset = "Generic secret") {
       );
     });
   }
-  content.replaceChildren(el("h1", record ? "Edit record" : "New secret"));
-  if (!record && !initial) {
-    const built = Object.keys(templates),
-      custom = data.templates || [];
-    const t = select(
-      [...built, ...custom.map((x) => "Saved · " + x.name)],
-      preset,
-    );
-    const remove = button("Remove template", () =>
-      mutate("removeTemplate", {
-        id: custom[t.selectedIndex - built.length].id,
-      }),
-    );
-    t.onchange = () => {
-      const saved = custom[t.selectedIndex - built.length];
-      remove.hidden = !saved;
-      category.value = saved?.category ?? t.value;
-      fields.length = 0;
-      for (const key of saved?.keys ??
-        templates[t.value].split(",").filter(Boolean))
-        fields.push({ key, value: "" });
-      draw();
-    };
-    t.onchange();
-    content.append(label("Template", t), remove);
+  const built = Object.keys(templates),
+    custom = data.templates || [];
+  const choices =
+    record || initial
+      ? []
+      : [
+          ...built.map((name) => ({ name, custom: false })),
+          ...custom.map((t) => ({ name: "Saved · " + t.name, custom: true })),
+        ];
+  function choose(index) {
+    const saved = custom[index - built.length];
+    category.value = saved?.category ?? built[index];
+    fields.length = 0;
+    for (const key of saved?.keys ??
+      templates[built[index]].split(",").filter(Boolean))
+      fields.push({ key, value: "" });
+    draw();
   }
-  draw();
-  content.append(
-    row(title, category),
-    desc,
-    row(tags, collection),
-    label("Expiration date", expires),
-    row("Favorite", fav),
+  const selected = Math.max(0, built.indexOf(preset));
+  if (choices.length) choose(selected);
+  else draw();
+  panel.model = {
+    editing: !!record,
+    templates: choices,
+    preset: selected,
+    choose,
+    remove: (index) =>
+      mutate("removeTemplate", { id: custom[index - built.length].id }),
+    heading: [title, category],
+    description: desc,
+    organization: [tags, collection],
+    expires,
+    favorite: fav,
     list,
-    row(
-      button("Add field", () => {
-        fields.push({ key: "", value: "" });
-        draw();
+    add: () => {
+      fields.push({ key: "", value: "" });
+      draw();
+    },
+    save: () =>
+      mutate("save", {
+        record: {
+          id: record?.id,
+          title: title.value,
+          category: category.value,
+          description: desc.value,
+          expires: expires.value,
+          tags: tags.value,
+          collection: collection.value,
+          favorite: fav.checked,
+          fields,
+        },
       }),
-      button(
-        "Save record",
-        () =>
-          mutate("save", {
-            record: {
-              id: record?.id,
-              title: title.value,
-              category: category.value,
-              description: desc.value,
-              expires: expires.value,
-              tags: tags.value,
-              collection: collection.value,
-              favorite: fav.checked,
-              fields,
-            },
-          }),
-        true,
-      ),
-      button("Cancel", () => navigate("All secrets")),
-    ),
-  );
+    cancel: () => navigate("All secrets"),
+    dispose: () => {
+      for (const field of fields) delete field.value;
+      fields.length = 0;
+      for (const control of list.querySelectorAll("input,textarea"))
+        control.value = "";
+    },
+    failure: recordFailure,
+  };
+  content.replaceChildren(panel);
 }
 function generator() {
-  const kind = select(
-      ["password", "UUID", "hex", "base64", "base64url"],
-      "password",
-    ),
-    length = input("Length", "32", "number"),
-    out = el("div");
-  content.replaceChildren(
-    el("h1", "Generators"),
-    el("p", "12–128 characters for passwords or bytes for encoded output."),
-    row(
-      kind,
-      length,
-      button(
-        "Generate",
-        async () => {
-          const value = await call("generate", {
-            kind: kind.value,
-            length: Number(length.value),
-          });
-          out.replaceChildren(
-            box(
-              el("pre", value),
-              button("Save as record", () =>
-                editor(null, [{ key: kind.value, value }]),
-              ),
-            ),
-          );
-          if (data.level < 4)
-            out.append(button("Copy", () => call("copyGenerated")));
-          if (data.level >= 2)
-            hideTimer = setTimeout(
-              () => out.replaceChildren(),
-              data.policy.reveal * 1000,
-            );
-        },
-        true,
-      ),
-    ),
-    out,
-  );
+  showPage("veyra-generator", {
+    generate: (kind, length) => call("generate", { kind, length }),
+    save: (kind, value) => editor(null, [{ key: kind, value }]),
+    canCopy: data.level < 4,
+    copy: () => call("copyGenerated"),
+    timeout: data.level >= 2 ? data.policy.reveal * 1000 : 0,
+  });
 }
 function ssh() {
-  const name = input("Key name"),
-    algorithm = select(["ed25519", "rsa3072", "rsa4096"], "ed25519"),
-    pem = input("Paste private key to import instead", "", "area");
-  content.replaceChildren(
-    el("h1", "SSH key pair"),
-    el(
-      "p",
-      "Imported and generated private keys are protected by the wallet. Individual exports have no passphrase.",
-    ),
-    name,
-    algorithm,
-    pem,
-    button(
-      "Save key pair",
-      () =>
-        mutate("ssh", {
-          name: name.value,
-          algorithm: algorithm.value,
-          pem: pem.value,
-        }),
-      true,
-    ),
-  );
+  showPage("veyra-ssh", {
+    save: (name, algorithm, pem) => mutate("ssh", { name, algorithm, pem }),
+  });
 }
 function importEnv() {
   const file = input("Choose dotenv file", "", "file");
@@ -1828,49 +1387,41 @@ function environment(source, record) {
       }),
     );
   });
-  content.replaceChildren(
-    el("h1", "Environment Studio"),
-    el("p", "Editor shows plaintext. Review comments before sharing examples."),
-    group(
-      "studio-meta",
+  let timer;
+  showPage("veyra-studio", {
+    meta: [
       label("Project", project),
       label("Profile", title),
       label("Required names, comma separated", required),
-    ),
-    checks,
-    historyPanel,
-    Object.assign(
-      el("details", el("summary", "Raw dotenv"), group("studio-source", raw)),
-      { className: "raw-editor" },
-    ),
-    row("Keep reviewed comments", comments),
-    row(
-      button("Save environment", () => save(false), true),
-      compare,
-      button("Preview example", () =>
-        preview.replaceChildren(
-          el("pre", exampleText(parseEnv(sourceText()), comments.checked)),
-          button("Save example", () => save(true)),
-        ),
-      ),
-    ),
+    ],
+    diagnostics: [checks, historyPanel],
+    raw,
+    comments,
+    compare,
     preview,
-    el("h2", "Variables"),
-    row(
-      search,
-      add,
-      button("Add variable", () => {
-        if (edit("add", null, add.value)) {
-          add.value = "";
-          search.value = "";
-          render();
-        }
-      }),
-    ),
-    visual,
-  );
+    inputs: [search, add],
+    rows: visual,
+    save: () => save(false),
+    example: () =>
+      preview.replaceChildren(
+        el("pre", exampleText(parseEnv(sourceText()), comments.checked)),
+        button("Save example", () => save(true)),
+      ),
+    add: () => {
+      if (edit("add", null, add.value)) {
+        add.value = "";
+        search.value = "";
+        render();
+      }
+    },
+    dispose: () => {
+      clearTimeout(timer);
+      raw.value = "";
+      visual.replaceChildren();
+      preview.replaceChildren();
+    },
+  });
   if (data.level >= 2) {
-    let timer;
     const reset = () => {
       clearTimeout(timer);
       timer = setTimeout(() => {
@@ -1914,21 +1465,7 @@ function security() {
         el("p", new Date(entry.at).toLocaleString() + " · " + entry.label),
       );
   });
-  content.replaceChildren(
-    el("h1", "Security"),
-    scan,
-    findings,
-    el("strong", profiles[data.level]),
-    el(
-      "p",
-      methods[activeMethod] +
-        (activeMethod === 3 ? " · OAEP-SHA256" : " · Argon2id") +
-        " · AES-256-GCM",
-    ),
-    el(
-      "p",
-      "Old backups keep their original passwords. Restore from the locked screen.",
-    ),
+  const authentication = [
     label("New authentication or export protection", method),
     generate,
     next,
@@ -1959,221 +1496,105 @@ function security() {
           : "Key rotated",
       );
     }),
-  );
-  if (data.level > 0) {
-    const duration = select(
-      ["5 minutes", "15 minutes", "60 minutes", "Until lock or restart"],
-      "15 minutes",
-    );
-    const idle = input("Idle minutes", String(data.policy.idle), "number");
-    const clip = input("Clipboard seconds", String(data.policy.clip), "number");
-    const reveal = input(
-      "Reveal seconds",
-      String(data.policy.reveal),
-      "number",
-    );
-    const maximum = [
-      [0, 0, 0],
-      [60, 120, 0],
-      [10, 30, 15],
-      [2, 15, 15],
-      [1, 5, 15],
-    ][data.level];
-    [idle, clip, reveal].forEach((field, i) => {
-      field.min = "1";
-      field.max = String(maximum[i]);
-    });
-    content.append(
-      el("h3", "Privacy timers"),
-      el(
-        "p",
-        "Set shorter limits for this profile. Maximums are " +
-          maximum[0] +
-          " minutes idle, " +
-          maximum[1] +
-          " seconds clipboard" +
-          (maximum[2] ? ", " + maximum[2] + " seconds reveal." : "."),
-      ),
-      row(
-        label("Idle minutes", idle),
-        label("Clipboard seconds", clip),
-        ...(maximum[2] ? [label("Reveal seconds", reveal)] : []),
-      ),
-      button("Save timers", async () => {
-        data = await authorized(
-          "timers",
-          {
-            timers: {
-              idle: Number(idle.value),
-              clip: Number(clip.value),
-              reveal: Number(reveal.value),
-            },
-          },
-          0,
-        );
-        security();
-        notify("Timers saved");
-      }),
-      el("h3", "Temporary Trusted Workspace"),
-      el(
-        "p",
-        "Shows all values and disables automatic clipboard clearing and idle lock. Timed access ends by locking this wallet. The title bar selector changes your saved profile.",
-      ),
-      row(
-        duration,
-        button("Start temporary access", async () => {
-          data = await authorized(
-            "profile",
-            {
-              level: 0,
-              duration: [5, 15, 60, "session"][duration.selectedIndex],
-            },
-            0,
-          );
-          navigate("Security");
-        }),
-      ),
-    );
-  } else if (data.temporary)
-    content.append(
-      button("End temporary access", async () => {
-        data = await call("profile", { level: data.savedLevel });
-        navigate("Security");
-      }),
-    );
-  if (info.windows && !info.external) {
-    content.append(
-      el("h3", "Windows account access"),
-      el(
-        "p",
-        "Optional local unlock for this signed-in account. No Hello verification. Keep portable factors for recovery and sensitive actions. Changing authentication or rotating the encryption key revokes access.",
-      ),
-    );
-    if (info.accountEnabled)
-      content.append(
-        el(
-          "strong",
-          "Account file present. Rotate the encryption key to revoke.",
-        ),
-      );
-    else
-      content.append(
-        button("Enroll Windows account", async () => {
-          info = await authorized("accountEnroll", {}, 0);
-          security();
-        }),
-      );
-  }
-  const count = select(["0", "3", "10", "30"], String(data.retention || 0));
-  const name = input("Wallet name", data.name);
-  content.append(
-    row(
-      name,
-      button("Rename wallet", () => mutate("rename", { name: name.value })),
-    ),
-    el("h3", "Automatic encrypted backups"),
-    el(
-      "p",
-      "Keep previous versions on this device before each change. Zero stops backups. Existing copies remain recoverable using their old passwords.",
-    ),
-    row(
-      count,
-      button("Set retention", async () =>
-        mutate("retention", {
-          count: Number(count.value),
-          password: await promptPassword(),
-        }),
-      ),
-    ),
-  );
-  appendExports(next, repeat, method, security);
+  ];
+  showPage("veyra-security", {
+    profile: profiles[data.level],
+    level: data.level,
+    temporary: !!data.temporary,
+    method:
+      methods[activeMethod] +
+      (activeMethod === 3 ? " · OAEP-SHA256" : " · Argon2id"),
+    name: data.name,
+    retention: data.retention || 0,
+    policy: data.policy,
+    windows: info.windows && !info.external,
+    enrolled: info.accountEnabled,
+    review: [scan, findings],
+    authentication,
+    exports: exportButtons(next, repeat, method, security),
+    timers: async (timers) => {
+      data = await authorized("timers", { timers }, 0);
+      security();
+      notify("Timers saved");
+    },
+    trust: async (duration) => {
+      data = await authorized("profile", { level: 0, duration }, 0);
+      navigate("Security");
+    },
+    end: async () => {
+      data = await call("profile", { level: data.savedLevel });
+      navigate("Security");
+    },
+    enroll: async () => {
+      info = await authorized("accountEnroll", {}, 0);
+      security();
+    },
+    rename: (name) => mutate("rename", { name }),
+    retain: async (count) => {
+      const password = await promptPassword();
+      if (password !== null) await mutate("retention", { count, password });
+    },
+    dispose: () => {
+      next.value = repeat.value = "";
+      findings.replaceChildren();
+    },
+  });
 }
 function transfers() {
-  content.replaceChildren(
-    el("small", "MANAGEMENT  /  TRANSFER"),
-    el("h1", "Import and Export"),
-    box(
-      el("h2", "Import an encrypted wallet"),
-      el(
-        "p",
-        "Lock first, then verify or restore an .aurvault file as a separate wallet. The current wallet stays unchanged.",
-      ),
-      button("Lock and choose wallet", () =>
-        call("lock", { target: "restore" }),
-      ),
-    ),
-  );
-  if (data.level === 4) {
-    content.append(el("strong", "Maximum Privacy blocks exports."));
-    return;
-  }
   const next = input("Export password", "", "password"),
     repeat = input("Confirm export password", "", "password");
   const { method, generate } = factorsPicker(next, repeat);
-  content.append(
-    el("h2", "Export the full wallet"),
-    el(
-      "p",
-      "Includes trash, attachments and history. Choose new protection for an encrypted copy. Encrypted backup keeps the current portable factors. JSON exposes all values and cannot be imported here.",
-    ),
-    label("Export protection", method),
-    generate,
-    row(next, repeat),
-  );
-  appendExports(next, repeat, method, transfers);
+  showPage("veyra-transfers", {
+    lock: () => call("lock", { target: "restore" }),
+    protection: [label("Export protection", method), generate],
+    passwords: [next, repeat],
+    actions: exportButtons(next, repeat, method, transfers),
+    dispose: () => {
+      next.value = repeat.value = "";
+    },
+  });
 }
-function appendExports(next, repeat, method, refresh) {
-  if (data.level < 4)
-    content.append(
-      button("Export JSON (plaintext)", async () => {
-        if (await authorized("exportJSON", {}, 2)) notify("JSON saved");
-      }),
-      button("Export encrypted copy", async () => {
-        if (next.value !== repeat.value) return notify("Passwords must match");
-        if (
-          await authorized(
-            "exportEncrypted",
-            { next: next.value, method: method.selectedIndex },
-            2,
-          )
-        ) {
-          refresh();
-          notify("Encrypted export saved");
-        }
-      }),
-      backupButton(),
-    );
+function exportButtons(next, repeat, method, refresh) {
+  if (data.level >= 4) return [];
+  return [
+    button("Export JSON (plaintext)", async () => {
+      if (await authorized("exportJSON", {}, 2)) notify("JSON saved");
+    }),
+    button("Export encrypted copy", async () => {
+      if (next.value !== repeat.value) return notify("Passwords must match");
+      if (
+        await authorized(
+          "exportEncrypted",
+          { next: next.value, method: method.selectedIndex },
+          2,
+        )
+      ) {
+        refresh();
+        notify("Encrypted export saved");
+      }
+    }),
+    backupButton(),
+  ];
 }
 function settings() {
-  const close = select(["ask", "exit", "tray"], info.settings.close),
-    min = input("Minimize to tray", "", "checkbox"),
-    start = input("Start locked in tray with Windows", "", "checkbox");
-  min.checked = info.settings.minimize;
-  start.checked = info.settings.startup;
-  content.replaceChildren(
-    el("h1", "Settings"),
-    el("p", "Wallet storage · " + info.location),
-    label("When closing", close),
-    row("Minimize to tray", min),
-  );
-  if (info.windows) content.append(row("Launch at Windows sign-in", start));
-  content.append(
-    button(
-      "Save settings",
-      async () => {
-        info = await call("settings", {
-          ...info.settings,
-          close: close.value,
-          minimize: min.checked,
-          startup: start.checked,
-        });
-        notify("Saved");
-      },
-      true,
-    ),
-    el("p", "Shortcut conflicts · " + (info.conflicts.join(", ") || "None")),
-    el("p", "Auroras Technologies · auroras.ae · " + info.version),
-  );
+  showPage("veyra-settings", {
+    version: info.version,
+    conflicts: info.conflicts,
+    windows: info.windows,
+    location: info.location,
+    close: info.settings.close,
+    minimize: info.settings.minimize,
+    startup: info.settings.startup,
+    save: async (close, minimize, startup) => {
+      info = await call("settings", {
+        ...info.settings,
+        close,
+        minimize,
+        startup,
+      });
+      notify("Saved");
+    },
+  });
 }
 let activity = 0;
 for (const event of ["keydown", "pointerdown"])
@@ -2194,11 +1615,9 @@ vault.navigate((name) => {
     return;
   }
   main.classList.remove("quick");
-  if (name.startsWith("privacy")) {
+  if (/^privacy[0-4]$/.test(name)) {
     navigate("Overview");
-    const selector = document.querySelector('[aria-label="Privacy"]');
-    selector.selectedIndex = Number(name.slice(-1));
-    selector.onchange();
+    void changePrivacy(Number(name.slice(-1)));
   } else navigate(name);
 });
 document.getElementById("version").textContent = "v" + vault.version;
@@ -2267,144 +1686,26 @@ document.addEventListener("keydown", (event) => {
   }
 });
 function configuration(hosts) {
-  const title = input(
-    "Snapshot name",
-    hosts ? "Hosts snapshot" : "SSH configuration",
-  );
-  const raw = input("Configuration text", "", "area"),
-    visual = el("div"),
-    preview = el("div");
-  let original = "",
-    ending = "\n";
-  function source() {
-    return raw.value.replaceAll("\n", ending);
-  }
-  function render() {
-    visual.replaceChildren();
-    preview.replaceChildren();
-    const lines = configLines(source(), hosts);
-    const refresh = () => {
-      raw.value = configText(lines);
-      preview.replaceChildren();
-    };
-    for (const x of lines.filter((x) => x.key).slice(0, 200)) {
-      const key = input(hosts ? "Address" : "Directive", x.key),
-        value = input(hosts ? "Hostnames" : "Arguments", x.value);
-      key.oninput = () => {
-        x.key = key.value;
-        refresh();
-      };
-      value.oninput = () => {
-        x.value = value.value;
-        refresh();
-      };
-      const tools = row(
-        value,
-        button("Remove", () => {
-          lines.splice(lines.indexOf(x), 1);
-          refresh();
-          render();
-        }),
-      );
-      if (hosts)
-        tools.append(
-          button(x.disabled ? "Enable" : "Disable", () => {
-            x.disabled = x.disabled ? "" : "# ";
-            refresh();
-            render();
-          }),
-        );
-      visual.append(tools);
-    }
-  }
-  raw.oninput = render;
-  const load = button("Open file", () => {
-    const file = input("File", "", "file");
-    file.onchange = async () => {
-      const f = file.files[0];
-      if (!f || f.size > 1000000) return notify("Choose a file under 1 MB");
-      try {
-        original = new TextDecoder("utf-8", {
-          fatal: true,
-          ignoreBOM: true,
-        }).decode(await f.arrayBuffer());
-        ending = original.includes("\r\n") ? "\r\n" : "\n";
-        raw.value = original;
-        render();
-      } catch {
-        notify("Use UTF-8 and at most 10,000 lines");
-      }
-    };
-    file.click();
-  });
-  const review = button("Review changes", () => {
-    const before = original.split(/\r?\n/),
-      after = raw.value.split("\n"),
-      changes = [];
-    for (let i = 0; i < Math.max(before.length, after.length); i++)
-      if (before[i] !== after[i]) {
-        if (before[i] !== undefined) changes.push("- " + before[i]);
-        if (after[i] !== undefined) changes.push("+ " + after[i]);
-      }
-    const warnings = hosts ? conflicts(configLines(source(), true)) : [];
-    preview.replaceChildren(
-      el("strong", warnings.join(" · ")),
-      el("pre", changes.join("\n") || "No changes"),
-      button(
-        "Save encrypted snapshot",
-        () =>
-          mutate("save", {
-            record: {
-              title: title.value,
-              category: hosts ? "Hosts" : "SSH configuration",
-              tags: "",
-              description: "",
-              collection: "",
-              favorite: false,
-              fields: [{ key: hosts ? "hosts" : "config", value: source() }],
-            },
-          }),
-        true,
+  showPage("veyra-configuration", {
+    hosts,
+    failure: () =>
+      notify(
+        "Check snapshot details or select a UTF-8 file under 1 MB and 10,000 lines.",
       ),
-    );
+    save: (title, text) =>
+      mutate("save", {
+        record: {
+          title,
+          category: hosts ? "Hosts" : "SSH configuration",
+          tags: "",
+          description: "",
+          collection: "",
+          favorite: false,
+          fields: [{ key: hosts ? "hosts" : "config", value: text }],
+        },
+      }),
   });
-  content.replaceChildren(
-    el("h1", page),
-    el(
-      "p",
-      "Edit a copy. Nothing runs or modifies system files. Export a new file from the saved record. The first 200 recognized lines have visual controls.",
-    ),
-    title,
-    row(
-      load,
-      button(hosts ? "Add mapping" : "Add host", () => {
-        raw.value +=
-          (raw.value && !raw.value.endsWith("\n") ? "\n" : "") +
-          (hosts
-            ? "127.0.0.1 example.test\n"
-            : "Host lab\n  HostName example.test\n  Port 22\n");
-        render();
-      }),
-      review,
-    ),
-    raw,
-    preview,
-    el("h2", "Variables"),
-    row(
-      search,
-      add,
-      button("Add variable", () => {
-        if (edit("add", null, add.value)) {
-          add.value = "";
-          search.value = "";
-          render();
-        }
-      }),
-    ),
-    visual,
-  );
 }
-
 async function dismissQuick() {
   await call("finishQuick", { hide: true });
   main.classList.remove("quick");
@@ -2412,89 +1713,40 @@ async function dismissQuick() {
 }
 function quickSearch() {
   main.classList.add("quick");
-  const search = input("Quick search"),
-    results = el("div");
-  main.replaceChildren(
-    el(
-      "article",
-      row(
-        el("strong", profiles[data.level]),
-        button("Close", dismissQuick),
-        button("Lock", () => call("lock")),
-      ),
-      search,
-      results,
-    ),
-  );
-  let index = 0,
-    hits = [];
-  function refresh() {
-    const rank = new Map(recentRecords().map((r, i) => [r.id, i]));
-    hits = data.records
-      .filter(
-        (r) =>
-          !r.trash &&
-          [
-            r.title,
-            r.category,
-            r.tags,
-            r.description,
-            ...r.fields.map((f) => f.key),
-          ]
-            .join(" ")
-            .toLowerCase()
-            .includes(search.value.toLowerCase()),
-      )
-      .sort(
-        (a, b) =>
-          (rank.get(a.id) ?? 31) - (rank.get(b.id) ?? 31) ||
-          Number(b.favorite) - Number(a.favorite) ||
-          b.updated.localeCompare(a.updated),
-      )
-      .slice(0, 20);
-    index = Math.max(0, Math.min(index, hits.length - 1));
-    results.replaceChildren();
-    for (const [i, r] of hits.entries()) {
-      const open = button(
-        (r.favorite ? "★ " : "") + r.title,
-        async () => {
-          await call("finishQuick", { hide: false });
-          main.classList.remove("quick");
-          navigate("All secrets");
-          detail(r);
-        },
-        i === index,
-      );
-      const actions = row(open);
-      if (i === index && data.level < 4)
-        for (const f of r.fields.filter((f) => !f.file).slice(0, 8)) {
-          actions.append(
-            button("Copy " + f.key, async () => {
-              await authorized("copy", { id: r.id, field: f.id });
-              remember(r.id);
-              notify("Copied");
-            }),
-          );
-        }
-      results.append(actions);
-    }
-    if (!hits.length) results.append(el("p", "No matching records."));
-    results.children[index]?.scrollIntoView({ block: "nearest" });
-  }
-  search.oninput = () => {
-    index = 0;
-    refresh();
+  const panel = el("veyra-quick");
+  panel.model = {
+    profile: profiles[data.level],
+    copyAllowed: data.level < 4,
+    records: data.records
+      .filter((r) => !r.trash)
+      .map((r) => ({
+        ...metadata(r),
+        fields: r.fields.map((f) => ({ id: f.id, key: f.key, file: !!f.file })),
+      })),
+    recent: recentRecords().map((r) => r.id),
+    close: dismissQuick,
+    lock: async () => {
+      try {
+        await call("lock");
+      } catch {
+        notify("Unable to lock wallet.");
+      }
+    },
+    open: async (id) => {
+      await call("finishQuick", { hide: false });
+      if (!panel.isConnected) return;
+      main.classList.remove("quick");
+      navigate("All secrets");
+      openLiveRecord(id);
+    },
+    copy: async (id, field) => {
+      await authorized("copy", { id, field });
+      remember(id);
+      notify("Copied");
+    },
+    failure: recordFailure,
   };
-  search.onkeydown = (e) => {
-    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      e.preventDefault();
-      index += e.key === "ArrowDown" ? 1 : -1;
-      refresh();
-    }
-    if (e.key === "Enter") results.children[index]?.firstChild.click();
-  };
-  refresh();
-  search.focus();
+  main.replaceChildren(panel);
 }
 document.addEventListener("keydown", (e) => {
   if (

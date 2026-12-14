@@ -6,7 +6,7 @@ import {
   createComponent,
 } from "@angular/core";
 
-interface Entry {
+export interface Entry {
   id: string;
   title: string;
   category: string;

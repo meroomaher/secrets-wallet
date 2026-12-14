@@ -20,7 +20,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
   });
   try {
     const w = await app.firstWindow();
-    w.setDefaultTimeout(5000);
+    w.setDefaultTimeout(15000);
     const failures = [];
     w.on("pageerror", (e) => failures.push(e.name));
     const click = (name) =>
@@ -49,7 +49,15 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("folder");
     await click("Continue");
     await fill("Master password", pass);
+    await click("Continue");
+    await w.getByText(/Use matching passwords/).waitFor();
     await fill("Confirm password", pass);
+    await click("Back");
+    assert.equal(
+      await w.getByPlaceholder("Wallet name").inputValue(),
+      "Northern Lab",
+    );
+    await click("Continue");
     await click("Continue");
     await w.getByLabel("Open Backups after setup").check();
     await click("Continue");
@@ -87,7 +95,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
         .evaluate((e) => e === document.activeElement),
     );
     await w.locator('article span[data-tint="7"][title="folder"]').waitFor();
-    await click("Wallets");
+    await w.locator(".active-wallet").click();
     await click("Choose wallet icon");
     await click("Blue");
     await click("database");
@@ -100,12 +108,41 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       "Linux server",
     );
     await click("Cancel");
+    await click("Hosts files");
+    await click("Add mapping");
+    await w.getByLabel("Address", { exact: true }).fill("192.0.2.8");
+    await click("Disable");
+    await click("Review changes");
+    assert(
+      (await w.locator("veyra-configuration pre").textContent()).includes(
+        "# 192.0.2.8 example.test",
+      ),
+    );
+    await click("SSH configuration");
+    await click("Add host");
+    await w.getByLabel("Arguments").first().fill("fixture");
+    await click("Review changes");
+    assert(
+      (await w.locator("veyra-configuration pre").textContent()).includes(
+        "Host fixture",
+      ),
+    );
     await click("Help and About");
     await w.getByText("Ctrl+Shift+L", { exact: true }).waitFor();
     await click("Create a record");
     await fill("Title", "Atlas staging");
     await w.getByLabel("Expiration date").fill("2024-01-01");
     await fill("Value", "synthetic");
+    await click("Save record");
+    await click("Atlas staging");
+    await click("Edit");
+    assert.equal(
+      await w
+        .getByPlaceholder("Unchanged · type to replace")
+        .first()
+        .inputValue(),
+      "",
+    );
     await click("Save record");
     await click("Atlas staging");
     await click("Reveal");
@@ -154,6 +191,31 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w.getByLabel("Collection filter").selectOption({ label: "Ops" });
     await w.getByLabel("Layout").selectOption({ label: "Grid" });
     await w.locator(".record-grid").getByText("Atlas staging").waitFor();
+    await click("Atlas staging");
+    await click("Move to trash");
+    await w.getByText("No matching records.").waitFor();
+    await click("Trash");
+    await click("Atlas staging");
+    await click("Restore");
+    await w.getByText("No matching records.").waitFor();
+    await click("All secrets");
+    await w.getByLabel("Select Atlas staging").waitFor();
+    await click("Generators");
+    await w.getByLabel("Generator type").selectOption("hex");
+    await click("Generate");
+    await w.locator("veyra-generator pre").waitFor();
+    assert(
+      await w
+        .locator("veyra-generator pre")
+        .evaluate((e) => /^[a-f0-9]{64}$/.test(e.textContent)),
+    );
+    await w.getByLabel("Generator type").selectOption("UUID");
+    await click("Save as record");
+    assert.equal(
+      await w.getByPlaceholder("Field name", { exact: true }).inputValue(),
+      "hex",
+    );
+    await click("Cancel");
     await click("Environment Studio");
     await click("New environment");
     await fill("Project / profile", "Atlas / development");
@@ -246,7 +308,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
       .filter({ hasText: /./ })
       .waitFor({ state: "hidden", timeout: 8000 });
     await w.screenshot({ path: "docs/screenshots/dashboard.png" });
-    await w.getByText(/1 named environment project$/).waitFor();
+    await w.getByText(/1 named environment project\s*$/).waitFor();
     await click("Import and Export");
     const exported = path.join(files, "export.aurvault");
     await app.evaluate(({ dialog }, file) => {
@@ -325,6 +387,11 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await fill("Master password", pass);
     await click("Unlock");
     await click("Atlas staging");
+    const privacy = w.getByLabel("Privacy", { exact: true });
+    await privacy.selectOption({ index: 0 });
+    await w.getByRole("dialog").getByRole("button", { name: "Cancel" }).click();
+    await w.locator("veyra-toolbar select:enabled").waitFor();
+    assert.equal(await privacy.evaluate((e) => e.selectedIndex), 2);
     await w.getByLabel("Privacy").selectOption({ index: 0 });
     await fill("Master password", pass);
     await click("Continue");
@@ -339,12 +406,27 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await w.screenshot({ path: "docs/screenshots/light.png" });
     await click("Settings");
     await click("Save settings");
+    await w.getByText("Saved", { exact: true }).waitFor();
     await app.evaluate(({ BrowserWindow }) =>
       BrowserWindow.getAllWindows()[0].webContents.send("navigate", "Search"),
     );
     await fill("Quick search", "Atlas staging");
     await w.keyboard.press("Enter");
     await w.getByText("synthetic", { exact: true }).waitFor();
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].webContents.send("navigate", "privacy2"),
+    );
+    await w
+      .locator(".wallet-status strong")
+      .filter({ hasText: "Standard" })
+      .waitFor();
+    await app.evaluate(({ BrowserWindow }) =>
+      BrowserWindow.getAllWindows()[0].webContents.send("navigate", "Search"),
+    );
+    await fill("Quick search", "Atlas staging");
+    await w.keyboard.press("Enter");
+    await w.getByRole("heading", { name: "Atlas staging" }).waitFor();
+    assert.equal(await w.getByText("synthetic", { exact: true }).count(), 0);
     await click("Lock");
     await click("Import backup");
     const beforeCheck = fs

@@ -39,3 +39,10 @@ The public app name is now Veyra by Auroras Technologies. Windows builds use Vey
 
 ## Veyra appearance
 Soft pink and violet gradients and localized highlights in both themes. Refreshed onboarding and overview screenshots.
+
+## Veyra renderer upgrade
+
+- Added Angular layouts for SSH configuration, hosts snapshots, Security, Settings, Recently Used, Quick Access and Help.
+- Restored editable address and directive fields. Removed unrelated environment variable controls from the configuration editors.
+- Routed tray privacy changes through the same authorization path as the toolbar.
+- Consolidated Angular registration and Tailwind utilities in the main renderer entry point.
