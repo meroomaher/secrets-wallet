@@ -1,7 +1,7 @@
 @echo off
 setlocal
 pushd "%~dp0" || exit /b 1
-echo Auroras Vault - local Windows build
+echo Veyra - local Windows build
 node -e "process.exit(process.platform==='win32' && process.arch==='x64' && process.versions.node.split('.')[0]==='24' ? 0 : 1)"
 if errorlevel 1 (
   echo Install Node.js 24 LTS for Windows x64 from https://nodejs.org/ and try again.

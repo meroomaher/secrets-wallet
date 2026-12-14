@@ -126,19 +126,12 @@ async function authorized(op, args = {}, threshold = 3) {
   return call(op, { ...args, password });
 }
 const system = matchMedia("(prefers-color-scheme: light)");
-function mark() {
-  return document.documentElement.classList.contains("light")
-    ? "logo-light.svg"
-    : "logo.svg";
-}
 function theme() {
   document.documentElement.classList.toggle(
     "light",
     info.settings.theme === "light" ||
       (info.settings.theme === "system" && system.matches),
   );
-  for (const img of main.querySelectorAll("img:not(.splash img)"))
-    img.src = mark();
 }
 system.onchange = () => {
   if (info) theme();
@@ -450,8 +443,8 @@ function welcome(mode = info.wallets.length ? "unlock" : "create") {
   );
   section.append(
     row(
-      Object.assign(el("img"), { src: mark(), width: 58, alt: "" }),
-      el("h1", "Auroras Vault"),
+      Object.assign(el("img"), { src: "icon.png", width: 58, alt: "" }),
+      el("h1", "Veyra"),
     ),
     el("p", "Your infrastructure. Your secrets. Your control."),
     el(
@@ -737,8 +730,8 @@ function navigate(target) {
   const nav = el(
     "aside",
     row(
-      Object.assign(el("img"), { src: mark(), width: 38, alt: "" }),
-      el("b", "Auroras Vault"),
+      Object.assign(el("img"), { src: "icon.png", width: 38, alt: "" }),
+      el("b", "Veyra"),
     ),
     el("small", "WORKSPACE"),
   );
@@ -1061,7 +1054,7 @@ function recentPage() {
 function help() {
   content.replaceChildren(
     el("small", "MANAGEMENT  /  HELP"),
-    el("h1", "Auroras Vault · " + info.version),
+    el("h1", "Veyra · " + info.version),
     el("p", "Auroras Technologies · auroras.ae"),
     box(
       el("h2", "Getting started"),
@@ -1090,7 +1083,7 @@ function help() {
     el("h3", "Global shortcuts"),
   );
   for (const [key, action] of Object.entries({
-    V: "Open Vault",
+    V: "Open Veyra",
     K: "Quick Access",
     N: "New secret",
     P: "Generators",

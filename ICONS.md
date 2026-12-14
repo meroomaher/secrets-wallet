@@ -1,4 +1,4 @@
-# Auroras Vault icons
+# Veyra icons
 
 Bundled offline from lucide-static 0.468.0. No extra downloads required. See ui/LUCIDE-LICENSE.txt. For replacements use 24 × 24 SVG paths, no backgrounds, 1.75 stroke and rounded caps.
 

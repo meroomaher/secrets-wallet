@@ -7,7 +7,7 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |02|P0|Partial, offline desktop|main|E|Disconnected Windows run|
 |03|P0|Partial, modular JS|ARCHITECTURE.md|npm run check|Split main and UI controllers further|
 |04|P0|Partial, documentation and commits|*.md|git bundle verify|Review against feature/offline-vault|
-|05|P1|Partial, light and dark SVG, ICO, grid, Lucide picker and theme toggle|ui/icons, desktop.css, ICONS.md|E|DPI and installer art|
+|05|P1|Partial, Veyra branding, ICO, grid, Lucide picker and theme toggle|ui/icons, desktop.css, ICONS.md|E|DPI and installer art|
 |06|P1|Partial, versioned startup, storage retry and generated splash artwork|main, preload, ui/app, ui/index.html|E startup|Verify slow start and screen reader|
 |07|P1|Partial, compact auto-sized setup with icon picker, storage selection, fictional records, retention and backup routing|ui/app, records, locations|R E locations.test|Verify removable storage on Windows. Advanced recovery missing|
 |08|P1|Partial, sidebar routes, help, transfer, recent activity and wallet switching|ui/app|E|Ctrl+K and route tested. Check high DPI and screen readers|

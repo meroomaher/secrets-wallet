@@ -33,3 +33,6 @@ Encrypted profile revisions, project filtering, variable name search, structural
 ## Unreleased — local development builds
 - Added a Windows double-click build launcher, local checks and SHA-256 output.
 - Changed the hosted workflow to manual dispatch on this branch.
+
+## Veyra
+The public app name is now Veyra by Auroras Technologies. Windows builds use Veyra-Setup-x64.exe and Veyra-Portable-x64.exe. Existing storage locations, app ID and cryptographic identifiers remain unchanged.

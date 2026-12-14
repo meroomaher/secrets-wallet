@@ -5,8 +5,8 @@ const { createHash } = require("node:crypto");
 const root = path.resolve(__dirname, "..");
 const dist = path.join(root, "dist");
 const windowsFiles = [
-  "AurorasVault-Setup-x64.exe",
-  "AurorasVault-Portable-x64.exe",
+  "Veyra-Setup-x64.exe",
+  "Veyra-Portable-x64.exe",
 ];
 
 function checksums(dir, names) {

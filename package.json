@@ -1,6 +1,6 @@
 {
   "name": "auroras-vault",
-  "productName": "Auroras Vault",
+  "productName": "Veyra",
   "author": "Auroras Technologies",
   "description": "Offline encrypted infrastructure wallet",
   "version": "0.1.0",
@@ -28,10 +28,10 @@
     },
     "nsis": {
       "oneClick": false,
-      "artifactName": "AurorasVault-Setup-x64.exe"
+      "artifactName": "Veyra-Setup-x64.exe"
     },
     "portable": {
-      "artifactName": "AurorasVault-Portable-x64.exe"
+      "artifactName": "Veyra-Portable-x64.exe"
     }
   },
   "devDependencies": {

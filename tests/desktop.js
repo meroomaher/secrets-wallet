@@ -213,7 +213,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("dark theme");
     await w.waitForFunction(
       () =>
-        document.querySelector('aside img[src="logo.svg"]')?.naturalWidth > 0 &&
+        document.querySelector('aside img[src="icon.png"]')?.naturalWidth > 0 &&
         !document.documentElement.classList.contains("light"),
     );
     await w.getByText("Expired or due within 30 days").waitFor();
@@ -310,8 +310,7 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await click("light theme");
     await w.waitForFunction(
       () =>
-        document.querySelector('aside img[src="logo-light.svg"]')
-          ?.naturalWidth > 0,
+        document.querySelector('aside img[src="icon.png"]')?.naturalWidth > 0,
     );
     await click("Overview");
     await w.screenshot({ path: "light.png" });
