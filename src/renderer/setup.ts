@@ -1,12 +1,11 @@
+import { Controls } from "./controls";
 import {
   ApplicationRef,
   Component,
   ComponentRef,
   createComponent,
-  Directive,
   ElementRef,
   inject,
-  input,
   ChangeDetectorRef,
 } from "@angular/core";
 import { Command } from "./command";
@@ -34,19 +33,6 @@ interface SetupModel {
   switchMode: (mode: Mode) => void;
   retry: () => void;
   clear: () => void;
-}
-
-// Keep native controls across Back/Continue without copying password values into Angular state.
-@Directive({ selector: "ng-container[controls]" })
-class Controls {
-  controls = input.required<HTMLElement[]>();
-  private anchor = inject(ElementRef<Comment>).nativeElement;
-  ngOnInit() {
-    this.anchor.before(...this.controls());
-  }
-  ngOnDestroy() {
-    for (const field of this.controls()) field.remove();
-  }
 }
 
 @Component({

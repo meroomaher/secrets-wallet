@@ -60,3 +60,4 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |8,13,16|P1|Angular toolbar and search input, JS policy and filtering|src/renderer/toolbar.ts and ui/app.js|tests/desktop.js|Check Windows scaling, temporary profiles and quick access|
 |7,15|P1|Angular setup and unlock UI, existing authentication adapter|src/renderer/setup.ts and ui/app.js|tests/desktop.js|Verify alternative factors, portable storage and Windows startup|
 |10,12,13|P3|Angular record browser, JS detail and editor|src/renderer/browser.ts and ui/app.js|tests/desktop.js|Check large lists, bulk tags and Windows scaling|
+|10,11,16|P3|Angular detail and editor layouts, native field controls|src/renderer/record.ts and ui/app.js|tests/desktop.js|Check restrictive profiles, attachment export and native Windows rendering|

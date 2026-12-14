@@ -118,3 +118,7 @@ Angular renders the four-step wizard, unlock, restore and unavailable-storage la
 ## Record browser migration
 
 Angular handles scoped lists, ranking, filters, list/grid rendering, 50-item pages and bulk selection. The adapter passes record metadata and searchable names only. Linux Electron smoke verified favorites, nested collection move and filter, grid, trash and restore, metadata search with Trusted Workspace enabled, environment variable names and the SSH list. Unit suite 35/35. Large-list paging, full desktop suite and native Windows checks pending. Detail and editor remain JavaScript.
+
+## Record detail and editor
+
+Angular renders the layouts, templates, action buttons and metadata form structure. Native controls still handle individual field actions and values. Teardown clears editor field copies, detaches controls and cancels reveal timers. Linux Electron with fictional data verified creation, field movement, masking, individual and bulk reveals, clipboard, empty template values, attachment retention across edit, unchanged secret retention, trash and restore. Full desktop and Windows runs remain pending.

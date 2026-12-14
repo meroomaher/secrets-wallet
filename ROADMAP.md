@@ -28,3 +28,17 @@ Validate mixed-DPI resizing, keyboard and assistive technology behavior on Windo
 
 ## Local build checkpoint
 Use local checks instead of Actions for new increments. Validate the Windows ZIP launcher on a Windows x64 machine. No hosted runs are needed for ordinary development.
+
+## Remaining renderer migration
+
+Eight groups were identified after the browser migration. Record detail and editor layouts now use Angular with native field controls. Seven groups remain, in suggested order.
+
+1. Wallet management, backups, import and export.
+2. Environment Studio.
+3. Generators and SSH key management.
+4. SSH configuration and hosts management.
+5. Security Center and settings.
+6. Recently Used and Quick Access.
+7. Help, shell cleanup and integration checks for the remaining JavaScript adapters.
+
+These are renderer milestones. Original P0–P12 acceptance, security review and Windows validation are tracked separately.

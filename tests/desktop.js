@@ -116,6 +116,16 @@ const dir = fs.mkdtempSync(path.join(require("os").tmpdir(), "av-test-"));
     await fill("Value", "synthetic");
     await click("Save record");
     await click("Atlas staging");
+    await click("Edit");
+    assert.equal(
+      await w
+        .getByPlaceholder("Unchanged · type to replace")
+        .first()
+        .inputValue(),
+      "",
+    );
+    await click("Save record");
+    await click("Atlas staging");
     await click("Reveal");
     await w.getByText("synthetic", { exact: true }).waitFor();
     await click("Hide");

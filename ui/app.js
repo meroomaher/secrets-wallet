@@ -1033,59 +1033,28 @@ async function mutate(op, args) {
     navigate(page === "New secret" ? "All secrets" : page);
   }
 }
+function recordFailure() {
+  notify("Unable to complete. Check credentials, input and file limits.");
+}
 function detail(r) {
   if (!r.trash) remember(r.id);
-  content.replaceChildren(el("h1", r.title), el("p", r.description));
-  if (r.expires) content.append(el("p", "Expires " + r.expires));
-  const action = (name, op) => button(name, () => mutate(op, { id: r.id }));
-  if (r.trash) {
-    content.append(
-      action("Restore", "restoreRecord"),
-      button("Delete permanently", () => {
-        if (confirm("Permanently delete this record?"))
-          return mutate("purge", { id: r.id });
-      }),
-    );
-    return;
-  }
-  const actions = row(
-    button("Edit", () => editor(r)),
-    action("Duplicate", "duplicate"),
-    action("Attach file", "attach"),
-    action("Move to trash", "trash"),
-  );
-  content.append(actions);
+  const panel = el("veyra-detail"),
+    fields = [];
   const dotenv = envField(r);
-  if (dotenv)
-    actions.append(
-      button("Edit environment", async () =>
-        environment(
-          await authorized("reveal", { id: r.id, field: dotenv.id }),
-          r,
-        ),
-      ),
-    );
-  const templateName = input("Template name");
-  const saveTemplate = el(
-    "details",
-    el("summary", "Save as reusable template"),
-    el("p", "Only the category and text field names are saved."),
-    row(
-      templateName,
-      button("Save template", () =>
-        mutate("template", { id: r.id, name: templateName.value }),
-      ),
-    ),
-  );
-  content.append(saveTemplate);
+  let generation = 0;
+  const cleanups = [];
   const reveals = new Map();
-  for (const f of r.fields) {
+  for (const f of r.trash ? [] : r.fields) {
     const args = { id: r.id, field: f.id },
       value = el("pre", f.file ?? f.value ?? "••••••••"),
       tools = row(el("b", f.key));
+    cleanups.push(() => {
+      value.textContent = "";
+    });
     let visible = data.level < 2;
     if (!f.file && data.level !== 0) {
       let timer;
+      cleanups.push(() => clearTimeout(timer));
       function showValue(text) {
         clearTimeout(timer);
         visible = text !== undefined;
@@ -1098,9 +1067,12 @@ function detail(r) {
         if (visible && data.level >= 2)
           timer = setTimeout(() => showValue(), data.policy.reveal * 1000);
       }
-      const reveal = button(visible ? "Hide" : "Reveal", async () =>
-        showValue(visible ? undefined : await authorized("reveal", args)),
-      );
+      const reveal = button(visible ? "Hide" : "Reveal", async () => {
+        if (visible) return showValue();
+        const before = generation;
+        const text = await authorized("reveal", args);
+        if (panel.isConnected && generation === before) showValue(text);
+      });
       reveals.set(f.id, showValue);
       tools.append(reveal);
     }
@@ -1122,18 +1094,44 @@ function detail(r) {
         ],
         b.textContent,
       );
-    content.append(variableRow(key, value, tools));
+    fields.push(variableRow(key, value, tools));
   }
-  if (reveals.size)
-    actions.append(
-      button("Reveal all", async () => {
-        const pairs = await authorized("revealAll", { id: r.id });
-        for (const [id, value] of pairs) reveals.get(id)?.(value);
-      }),
-      button("Hide all", () => reveals.forEach((show) => show())),
-    );
+  panel.model = {
+    title: r.title,
+    description: r.description,
+    expires: r.expires,
+    trash: r.trash,
+    environment: !!dotenv,
+    fields,
+    canReveal: reveals.size > 0,
+    edit: () => editor(r),
+    action: (op) => mutate(op, { id: r.id }),
+    editEnvironment: async () => {
+      const source = await authorized("reveal", { id: r.id, field: dotenv.id });
+      if (panel.isConnected) environment(source, r);
+    },
+    template: (name) => mutate("template", { id: r.id, name }),
+    reveal: async () => {
+      const before = generation;
+      const pairs = await authorized("revealAll", { id: r.id });
+      if (panel.isConnected && before === generation)
+        for (const [id, text] of pairs) reveals.get(id)?.(text);
+    },
+    hide: () => {
+      generation++;
+      reveals.forEach((show) => show());
+    },
+    dispose: () => {
+      generation++;
+      cleanups.forEach((clean) => clean());
+      reveals.clear();
+    },
+    failure: recordFailure,
+  };
+  content.replaceChildren(panel);
 }
 function editor(record, initial, preset = "Generic secret") {
+  const panel = el("veyra-editor");
   const title = input("Title", record?.title),
     category = input("Category", record?.category || "Generic secret"),
     desc = input("Description", record?.description),
@@ -1174,6 +1172,7 @@ function editor(record, initial, preset = "Generic secret") {
             const v =
               f.value ??
               (await authorized("reveal", { id: record.id, field: f.id }));
+            if (!panel.isConnected || !fields.includes(f)) return;
             fields.push({ key: f.key, value: v });
             draw();
           }),
@@ -1187,66 +1186,68 @@ function editor(record, initial, preset = "Generic secret") {
       );
     });
   }
-  content.replaceChildren(el("h1", record ? "Edit record" : "New secret"));
-  if (!record && !initial) {
-    const built = Object.keys(templates),
-      custom = data.templates || [];
-    const t = select(
-      [...built, ...custom.map((x) => "Saved · " + x.name)],
-      preset,
-    );
-    const remove = button("Remove template", () =>
-      mutate("removeTemplate", {
-        id: custom[t.selectedIndex - built.length].id,
-      }),
-    );
-    t.onchange = () => {
-      const saved = custom[t.selectedIndex - built.length];
-      remove.hidden = !saved;
-      category.value = saved?.category ?? t.value;
-      fields.length = 0;
-      for (const key of saved?.keys ??
-        templates[t.value].split(",").filter(Boolean))
-        fields.push({ key, value: "" });
-      draw();
-    };
-    t.onchange();
-    content.append(label("Template", t), remove);
+  const built = Object.keys(templates),
+    custom = data.templates || [];
+  const choices =
+    record || initial
+      ? []
+      : [
+          ...built.map((name) => ({ name, custom: false })),
+          ...custom.map((t) => ({ name: "Saved · " + t.name, custom: true })),
+        ];
+  function choose(index) {
+    const saved = custom[index - built.length];
+    category.value = saved?.category ?? built[index];
+    fields.length = 0;
+    for (const key of saved?.keys ??
+      templates[built[index]].split(",").filter(Boolean))
+      fields.push({ key, value: "" });
+    draw();
   }
-  draw();
-  content.append(
-    row(title, category),
-    desc,
-    row(tags, collection),
-    label("Expiration date", expires),
-    row("Favorite", fav),
+  const selected = Math.max(0, built.indexOf(preset));
+  if (choices.length) choose(selected);
+  else draw();
+  panel.model = {
+    editing: !!record,
+    templates: choices,
+    preset: selected,
+    choose,
+    remove: (index) =>
+      mutate("removeTemplate", { id: custom[index - built.length].id }),
+    heading: [title, category],
+    description: desc,
+    organization: [tags, collection],
+    expires,
+    favorite: fav,
     list,
-    row(
-      button("Add field", () => {
-        fields.push({ key: "", value: "" });
-        draw();
+    add: () => {
+      fields.push({ key: "", value: "" });
+      draw();
+    },
+    save: () =>
+      mutate("save", {
+        record: {
+          id: record?.id,
+          title: title.value,
+          category: category.value,
+          description: desc.value,
+          expires: expires.value,
+          tags: tags.value,
+          collection: collection.value,
+          favorite: fav.checked,
+          fields,
+        },
       }),
-      button(
-        "Save record",
-        () =>
-          mutate("save", {
-            record: {
-              id: record?.id,
-              title: title.value,
-              category: category.value,
-              description: desc.value,
-              expires: expires.value,
-              tags: tags.value,
-              collection: collection.value,
-              favorite: fav.checked,
-              fields,
-            },
-          }),
-        true,
-      ),
-      button("Cancel", () => navigate("All secrets")),
-    ),
-  );
+    cancel: () => navigate("All secrets"),
+    dispose: () => {
+      for (const field of fields) delete field.value;
+      fields.length = 0;
+      for (const control of list.querySelectorAll("input,textarea"))
+        control.value = "";
+    },
+    failure: recordFailure,
+  };
+  content.replaceChildren(panel);
 }
 function generator() {
   const kind = select(
