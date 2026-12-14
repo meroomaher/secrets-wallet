@@ -285,11 +285,9 @@ aside button:hover svg {
   color: var(--accent);
 }
 .theme-toggle {
-  display: inline-flex;
   gap: 2px;
   border: 1px solid var(--line);
   background: var(--hover);
-  border-radius: 999px;
   padding: 2px;
 }
 .theme-toggle button {

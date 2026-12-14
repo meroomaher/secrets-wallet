@@ -772,6 +772,8 @@ else {
             "icon.png",
             "env.js",
             "config.js",
+            "generated/theme.js",
+            "generated/theme.css",
             "app.js",
             "style.css",
           ].map((x) => new URL(x, url).href),

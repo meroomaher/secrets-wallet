@@ -4,10 +4,7 @@ const { execFileSync } = require("node:child_process");
 const { createHash } = require("node:crypto");
 const root = path.resolve(__dirname, "..");
 const dist = path.join(root, "dist");
-const windowsFiles = [
-  "Veyra-Setup-x64.exe",
-  "Veyra-Portable-x64.exe",
-];
+const windowsFiles = ["Veyra-Setup-x64.exe", "Veyra-Portable-x64.exe"];
 
 function checksums(dir, names) {
   const lines = names.map((name) => {
@@ -33,7 +30,8 @@ function build() {
     execFileSync(process.execPath, args, { cwd, stdio: "inherit" });
   fs.mkdirSync(dist, { recursive: true });
   const screenshots = fs.mkdtempSync(path.join(dist, "desktop-test-"));
-  for (const task of ["lint", "check", "test"]) run([npm, "run", task]);
+  for (const task of ["lint", "check", "test", "build:ui"])
+    run([npm, "run", task]);
   run(["scripts/scan.js", "--source"]);
   run([path.join(root, "tests", "desktop.js")], screenshots);
   if (windows) {

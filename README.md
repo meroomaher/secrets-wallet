@@ -9,4 +9,4 @@ Development build for fictional data only. See IMPLEMENTATION-STATUS.md before u
 
 [Delivery and measurements](IMPLEMENTATION-STATUS.md) · [Coverage](REQUIREMENTS.md) · [Build](BUILD-AND-RELEASE.md) · [Guide](USER-GUIDE.md) · [Threat model](THREAT-MODEL.md)
 
-![Veyra setup](wizard.png)
+![Veyra setup](docs/screenshots/wizard.png)

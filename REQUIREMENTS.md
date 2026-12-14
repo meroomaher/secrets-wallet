@@ -54,3 +54,4 @@ IDs use the numbered master specification. Each section groups its subrequiremen
 |45|P11|Open, release acceptance|TESTING.md|E subset|All missing capabilities and W|
 |46|P12|Partial delivery report|IMPLEMENTATION-STATUS.md|Archive checks|Windows and external review blocked|
 |47|P0|Implemented, inspected empty remote and initialized locally|Git history|Git status|Reconcile future remote changes|
+|5,36|P1|Partial Angular theme migration|src/renderer/theme.ts|tests/desktop.js|Compare setup and overview at Windows DPI settings. Remaining screens use JS.|

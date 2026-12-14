@@ -348,27 +348,14 @@ function badgePicker(current) {
 }
 
 function themes() {
-  const panel = group("theme-toggle");
-  panel.setAttribute("role", "group");
-  panel.setAttribute("aria-label", "Theme");
-  for (const [name, key] of [
-    ["system", "monitor"],
-    ["light", "sun"],
-    ["dark", "moon"],
-  ]) {
-    const b = iconOnly(
-      button("", async () => {
-        info = await call("settings", { ...info.settings, theme: name });
-        theme();
-        for (const item of panel.children)
-          item.setAttribute("aria-pressed", String(item === b));
-      }),
-      key,
-      name + " theme",
-    );
-    b.setAttribute("aria-pressed", String(info.settings.theme === name));
-    panel.append(b);
-  }
+  const panel = document.createElement("veyra-theme");
+  panel.initial = info.settings.theme;
+  panel.save = async (name) => {
+    info = await call("settings", { ...info.settings, theme: name });
+    theme();
+    panel.initial = name;
+  };
+  panel.onFailure = () => notify("Unable to save theme.");
   return panel;
 }
 function welcome(mode = info.wallets.length ? "unlock" : "create") {
